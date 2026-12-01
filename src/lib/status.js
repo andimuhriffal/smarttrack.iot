@@ -1,0 +1,79 @@
+// Aturan status + warna yang dipakai konsisten di semua halaman.
+
+// --- Hasil pemindaian (4 hasil) ---
+export const SCAN_RESULTS = ['diizinkan', 'ditolak', 'tidak dikenal', 'koneksi gagal']
+
+export const RESULT_META = {
+  diizinkan: {
+    label: 'Diizinkan',
+    badge: 'bg-emerald-100 text-emerald-800 ring-emerald-200',
+    dot: 'bg-emerald-500',
+  },
+  ditolak: {
+    label: 'Ditolak',
+    badge: 'bg-red-100 text-red-800 ring-red-200',
+    dot: 'bg-red-500',
+  },
+  'tidak dikenal': {
+    label: 'Tidak Dikenal',
+    badge: 'bg-orange-100 text-orange-800 ring-orange-200',
+    dot: 'bg-orange-500',
+  },
+  'koneksi gagal': {
+    label: 'Koneksi Gagal',
+    badge: 'bg-zinc-600 text-white ring-zinc-500',
+    dot: 'bg-zinc-500',
+  },
+}
+
+export function resultMeta(result) {
+  return RESULT_META[result] || { label: result, badge: 'bg-zinc-100 text-zinc-700 ring-zinc-200', dot: 'bg-zinc-400' }
+}
+
+// --- Status izin ---
+// Izin berlaku hanya jika status 'disetujui' DAN sekarang berada di antara
+// valid_from dan valid_until. Aturan ini dipakai juga oleh scanEngine mock.
+export function isPermissionActive(p, now = new Date()) {
+  if (!p || p.status !== 'disetujui') return false
+  const from = new Date(p.valid_from)
+  const until = new Date(p.valid_until)
+  return from <= now && now <= until
+}
+
+// Status tampilan: 'disetujui' yang sudah lewat valid_until tampil 'kedaluwarsa'.
+export function permissionDisplayStatus(p, now = new Date()) {
+  if (!p) return 'pending'
+  if (p.status === 'disetujui' && new Date(p.valid_until) < now) return 'kedaluwarsa'
+  return p.status
+}
+
+export const PERMISSION_META = {
+  pending: { label: 'Pending', badge: 'bg-yellow-100 text-yellow-800 ring-yellow-200' },
+  disetujui: { label: 'Disetujui', badge: 'bg-emerald-100 text-emerald-800 ring-emerald-200' },
+  ditolak: { label: 'Ditolak', badge: 'bg-red-100 text-red-800 ring-red-200' },
+  kedaluwarsa: { label: 'Kedaluwarsa', badge: 'bg-zinc-200 text-zinc-600 ring-zinc-300' },
+}
+
+export function permissionMeta(status) {
+  return PERMISSION_META[status] || { label: status, badge: 'bg-zinc-100 text-zinc-700 ring-zinc-200' }
+}
+
+// --- UID ---
+// Normalisasi untuk perbandingan: buang pemisah, huruf besar.
+// "04:A3:2B:1C" dan "04A32B1C" dianggap UID yang sama.
+export function normalizeUid(uid) {
+  return (uid || '').replace(/[^0-9A-Fa-f]/g, '').toUpperCase()
+}
+
+export function uidsEqual(a, b) {
+  const na = normalizeUid(a)
+  const nb = normalizeUid(b)
+  return na.length > 0 && na === nb
+}
+
+// Format tampil UID: kelompokkan per 2 karakter dengan titik dua.
+export function displayUid(uid) {
+  const n = normalizeUid(uid)
+  if (!n) return '-'
+  return n.match(/.{1,2}/g).join(':')
+}
