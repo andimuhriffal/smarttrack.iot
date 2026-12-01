@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "D:/Project Ngoding/React.js/smarttrack.iot",
+  "configFile": null,
+  "mode": "development",
+  "pid": 14492,
+  "startTime": "win32:639317043664238421",
+  "urls": {
+    "local": [
+      "http://localhost:5173/"
+    ],
+    "network": []
+  }
+}
