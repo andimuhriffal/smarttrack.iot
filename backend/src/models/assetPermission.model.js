@@ -1,0 +1,5 @@
+getAllAssetPermissions()
+getAssetPermissionById()
+createAssetPermission()
+updateAssetPermission()
+deleteAssetPermission()
