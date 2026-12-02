@@ -1,0 +1,3 @@
+getAllAssetLogs()
+getAssetLogById()
+createAssetLog()

@@ -1,126 +1,95 @@
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-
 const userModel = require('../models/user.model');
-const env = require('../config/env');
 
-async function register(req, res, next) {
+async function register(req, res) {
     try {
-        const {
-            name,
-            email,
-            password
-        } = req.body;
+        const { name, email, password, role } = req.body;
 
         if (!name || !email || !password) {
             return res.status(400).json({
                 success: false,
-                message: 'Name, email, and password are required.'
+                message: 'Nama, email, dan password wajib diisi'
             });
         }
 
-        const existingUser =
-            await userModel.findUserByEmail(email);
+        const existingUser = await userModel.findUserByEmail(email);
 
         if (existingUser) {
             return res.status(409).json({
                 success: false,
-                message: 'Email is already registered.'
+                message: 'Email sudah terdaftar'
             });
         }
 
-        const hashedPassword =
-            await bcrypt.hash(password, 10);
-
-        const userId =
-            await userModel.createUser({
-                name,
-                email,
-                password: hashedPassword,
-                role: 'user'
-            });
+        const user = await userModel.createUser({
+            name,
+            email,
+            password,
+            role: role || 'user'
+        });
 
         return res.status(201).json({
             success: true,
-            message: 'User registered successfully.',
-            data: {
-                id: userId,
-                name,
-                email,
-                role: 'user'
-            }
+            message: 'Registrasi berhasil',
+            data: user
         });
 
     } catch (error) {
-        next(error);
+        console.error('Register error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Terjadi kesalahan pada server'
+        });
     }
 }
 
-async function login(req, res, next) {
+async function login(req, res) {
     try {
-        const {
-            email,
-            password
-        } = req.body;
+        const { email, password } = req.body;
 
         if (!email || !password) {
             return res.status(400).json({
                 success: false,
-                message: 'Email and password are required.'
+                message: 'Email dan password wajib diisi'
             });
         }
 
-        const user =
-            await userModel.findUserByEmail(email);
+        const user = await userModel.findUserByEmail(email);
 
         if (!user) {
             return res.status(401).json({
                 success: false,
-                message: 'Invalid email or password.'
+                message: 'Email atau password salah'
             });
         }
 
-        const passwordMatch =
-            await bcrypt.compare(
-                password,
-                user.password
-            );
-
-        if (!passwordMatch) {
+        if (password !== user.password) {
             return res.status(401).json({
                 success: false,
-                message: 'Invalid email or password.'
+                message: 'Email atau password salah'
             });
         }
 
-        const token = jwt.sign(
-            {
-                id: user.id,
-                email: user.email,
-                role: user.role
-            },
-            env.jwt.secret,
-            {
-                expiresIn: env.jwt.expiresIn
-            }
-        );
+        const userData = {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role
+        };
 
-        return res.json({
+        return res.status(200).json({
             success: true,
-            message: 'Login successful.',
-            data: {
-                token,
-                user: {
-                    id: user.id,
-                    name: user.name,
-                    email: user.email,
-                    role: user.role
-                }
-            }
+            message: 'Login berhasil',
+            data: userData
         });
 
     } catch (error) {
-        next(error);
+        console.error('Login error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Terjadi kesalahan pada server'
+        });
     }
 }
 

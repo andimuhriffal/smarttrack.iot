@@ -1,0 +1,7 @@
+id
+asset_code
+asset_name
+category
+location
+status
+purchase_date

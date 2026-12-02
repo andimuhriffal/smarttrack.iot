@@ -3,6 +3,8 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 
+const authRoutes = require('./routes/auth.routes');
+
 const {
     notFoundHandler,
     errorHandler
@@ -38,6 +40,8 @@ app.get('/health', (req, res) => {
         message: 'SmartTrack Backend is running.'
     });
 });
+
+app.use('/api/auth', authRoutes);
 
 // =====================================
 // 404 HANDLER

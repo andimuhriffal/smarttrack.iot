@@ -1,13 +1,12 @@
 const express = require('express');
-
-const {
-    register,
-    login
-} = require('../controllers/auth.controller');
-
 const router = express.Router();
 
-router.post('/register', register);
-router.post('/login', login);
+const assetController = require('../controllers/asset.controller');
+
+router.get('/', assetController.getAssets);
+router.get('/:id', assetController.getAssetById);
+router.post('/', assetController.createAsset);
+router.put('/:id', assetController.updateAsset);
+router.delete('/:id', assetController.deleteAsset);
 
 module.exports = router;

@@ -21,7 +21,25 @@ async function findUserByEmail(email) {
     return rows[0] || null;
 }
 
-async function findUserById(id) {
+async function getAllUsers() {
+    const [rows] = await pool.execute(
+        `
+        SELECT
+            id,
+            name,
+            email,
+            role,
+            created_at,
+            updated_at
+        FROM users
+        ORDER BY id DESC
+        `
+    );
+
+    return rows;
+}
+
+async function getUserById(id) {
     const [rows] = await pool.execute(
         `
         SELECT
@@ -41,12 +59,7 @@ async function findUserById(id) {
     return rows[0] || null;
 }
 
-async function createUser({
-    name,
-    email,
-    password,
-    role = 'user'
-}) {
+async function createUser({ name, email, password, role }) {
     const [result] = await pool.execute(
         `
         INSERT INTO users
@@ -54,19 +67,45 @@ async function createUser({
         VALUES
             (?, ?, ?, ?)
         `,
-        [
-            name,
-            email,
-            password,
-            role
-        ]
+        [name, email, password, role]
     );
 
-    return result.insertId;
+    return getUserById(result.insertId);
+}
+
+async function updateUser(id, { name, email, role }) {
+    await pool.execute(
+        `
+        UPDATE users
+        SET
+            name = ?,
+            email = ?,
+            role = ?
+        WHERE id = ?
+        `,
+        [name, email, role, id]
+    );
+
+    return getUserById(id);
+}
+
+async function deleteUser(id) {
+    const [result] = await pool.execute(
+        `
+        DELETE FROM users
+        WHERE id = ?
+        `,
+        [id]
+    );
+
+    return result.affectedRows > 0;
 }
 
 module.exports = {
     findUserByEmail,
-    findUserById,
-    createUser
+    getAllUsers,
+    getUserById,
+    createUser,
+    updateUser,
+    deleteUser
 };

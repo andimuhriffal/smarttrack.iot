@@ -1,0 +1,5 @@
+getAllDevices()
+getDeviceById()
+createDevice()
+updateDevice()
+deleteDevice()
