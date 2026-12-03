@@ -53,6 +53,10 @@ Endpoint autentikasi:
 - `POST http://localhost:5000/api/auth/login` — mengembalikan JWT dan data user.
 - `GET http://localhost:5000/api/auth/me` — membutuhkan header
   `Authorization: Bearer <token>`.
+- `GET/POST http://localhost:5000/api/assets` dan
+  `GET/PUT/DELETE http://localhost:5000/api/assets/:id` — semua route aset
+  membutuhkan Bearer Token. Kolom aset: `asset_code`, `asset_name`, `category`,
+  `location`, `status`, dan `purchase_date`.
 - `GET http://localhost:5000/health` — cek server.
 
 Password baru disimpan menggunakan bcrypt. Jika database sudah memiliki password

@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const { authenticateToken } = require('../src/middleware/auth.middleware');
 const { comparePassword, hashPassword } = require('../src/utils/hash');
 const env = require('../src/config/env');
+const app = require('../src/app');
 
 test('passwords are stored as bcrypt hashes and verified against plaintext', async () => {
     const password = 'a-test-password';
@@ -45,6 +46,31 @@ test('authentication middleware rejects an invalid JWT', () => {
     assert.equal(nextCalled, false);
     assert.equal(res.statusCode, 401);
     assert.equal(res.body.success, false);
+});
+
+test('asset routes are mounted and require a JWT', async () => {
+    const server = app.listen(0);
+
+    try {
+        await new Promise((resolve, reject) => {
+            server.once('listening', resolve);
+            server.once('error', reject);
+        });
+
+        const { port } = server.address();
+        const response = await fetch(`http://127.0.0.1:${port}/api/assets`);
+        const body = await response.json();
+
+        assert.equal(response.status, 401);
+        assert.equal(body.success, false);
+    } finally {
+        await new Promise((resolve, reject) => {
+            server.close((error) => {
+                if (error) reject(error);
+                else resolve();
+            });
+        });
+    }
 });
 
 function createResponse() {
