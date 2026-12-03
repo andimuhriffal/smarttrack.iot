@@ -13,7 +13,7 @@ router.get('/:id', assetPermissionController.getAssetPermissionById);
 router.post('/', assetPermissionController.createAssetPermission);
 router.put('/:id/approve', authorizeRoles('admin'), assetPermissionController.approveAssetPermission);
 router.put('/:id/reject', authorizeRoles('admin'), assetPermissionController.rejectAssetPermission);
-router.put('/:id', assetPermissionController.updateAssetPermission);
-router.delete('/:id', assetPermissionController.deleteAssetPermission);
+router.put('/:id', authorizeRoles('admin'), assetPermissionController.updateAssetPermission);
+router.delete('/:id', authorizeRoles('admin'), assetPermissionController.deleteAssetPermission);
 
 module.exports = router;

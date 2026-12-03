@@ -1,5 +1,20 @@
 const { pool } = require('../config/database');
 
+const LOG_SELECT = `SELECT l.*,
+                JSON_OBJECT(
+                    'id', a.id, 'asset_code', a.asset_code,
+                    'asset_name', a.asset_name, 'category', a.category,
+                    'rfid_uid', a.rfid_uid, 'status', a.status
+                ) AS asset,
+                JSON_OBJECT(
+                    'id', d.id, 'device_code', d.device_code,
+                    'location', d.location, 'device_status', d.device_status,
+                    'last_seen', d.last_seen
+                ) AS device`;
+const LOG_FROM = `FROM asset_logs l
+         LEFT JOIN assets a ON a.id = l.asset_id
+         LEFT JOIN devices d ON d.id = l.device_id`;
+
 async function getAllAssetLogs(filters = {}) {
     const clauses = [];
     const values = [];
@@ -21,31 +36,15 @@ async function getAllAssetLogs(filters = {}) {
         values.push(term, term, term);
     }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-    const limit = filters.limit ? `LIMIT ${Math.max(1, Math.min(parseInt(filters.limit, 10) || 50, 500))}` : '';
+    const limitNum = Math.max(1, Math.min(parseInt(filters.limit, 10) || 500, 500));
     const [rows] = await pool.execute(
-        `SELECT l.*,
-                JSON_OBJECT(
-                    'id', a.id, 'asset_code', a.asset_code,
-                    'asset_name', a.asset_name, 'category', a.category,
-                    'rfid_uid', a.rfid_uid, 'status', a.status
-                ) AS asset,
-                JSON_OBJECT(
-                    'id', d.id, 'device_code', d.device_code,
-                    'location', d.location, 'device_status', d.device_status,
-                    'last_seen', d.last_seen
-                ) AS device
-         FROM asset_logs l
-         LEFT JOIN assets a ON a.id = l.asset_id
-         LEFT JOIN devices d ON d.id = l.device_id
+        `${LOG_SELECT}
+         ${LOG_FROM}
          ${where}
-         ORDER BY l.scanned_at DESC ${limit}`,
+         ORDER BY l.scanned_at DESC LIMIT ${limitNum}`,
         values
     );
-    return rows.map((row) => ({
-        ...row,
-        asset: row.asset_id ? normalizeJson(row.asset) : null,
-        device: row.device_id ? normalizeJson(row.device) : null
-    }));
+    return rows.map(mapLogRow);
 }
 
 function normalizeJson(value) {
@@ -54,9 +53,23 @@ function normalizeJson(value) {
     try { return JSON.parse(value); } catch { return null; }
 }
 
+function mapLogRow(row) {
+    return {
+        ...row,
+        asset: row.asset_id ? normalizeJson(row.asset) : null,
+        device: row.device_id ? normalizeJson(row.device) : null
+    };
+}
+
 async function getAssetLogById(id) {
-    const rows = await getAllAssetLogs();
-    return rows.find((row) => String(row.id) === String(id)) || null;
+    const [rows] = await pool.execute(
+        `${LOG_SELECT}
+         ${LOG_FROM}
+         WHERE l.id = ? LIMIT 1`,
+        [id]
+    );
+    const row = rows[0];
+    return row ? mapLogRow(row) : null;
 }
 
 async function createAssetLog({

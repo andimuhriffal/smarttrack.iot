@@ -2,7 +2,11 @@ const assetPermissionModel = require('../models/assetPermission.model');
 
 async function getAssetPermissions(req, res) {
     try {
-        const permissions = await assetPermissionModel.getAllAssetPermissions();
+        const filters = req.user.role === 'admin'
+            ? {}
+            : { requested_by: req.user.id };
+        const permissions =
+            await assetPermissionModel.getAllAssetPermissions(filters);
 
         return res.status(200).json({
             success: true,
@@ -28,6 +32,13 @@ async function getAssetPermissionById(req, res) {
             await assetPermissionModel.getAssetPermissionById(id);
 
         if (!permission) {
+            return res.status(404).json({
+                success: false,
+                message: 'Asset permission tidak ditemukan'
+            });
+        }
+        if (req.user.role !== 'admin' &&
+            permission.requested_by !== req.user.id) {
             return res.status(404).json({
                 success: false,
                 message: 'Asset permission tidak ditemukan'
@@ -71,7 +82,7 @@ async function createAssetPermission(req, res) {
             await assetPermissionModel.createAssetPermission(
                 {
                     ...permissionData,
-                    requested_by: permissionData.requested_by || req.user.id,
+                    requested_by: req.user.id,
                     status: 'pending'
                 }
             );

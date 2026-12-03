@@ -26,6 +26,31 @@ async function testConnection() {
 
 async function initSchema() {
     await pool.execute(`
+        CREATE TABLE IF NOT EXISTS users (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            email VARCHAR(150) NOT NULL UNIQUE,
+            password VARCHAR(255) NOT NULL,
+            role ENUM('admin', 'user') NOT NULL DEFAULT 'user',
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+    `);
+    await pool.execute(`
+        CREATE TABLE IF NOT EXISTS assets (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            asset_code VARCHAR(50) NOT NULL UNIQUE,
+            asset_name VARCHAR(150) NOT NULL,
+            category VARCHAR(100) NULL,
+            description TEXT NULL,
+            rfid_uid VARCHAR(50) NULL UNIQUE,
+            \`condition\` VARCHAR(50) NULL,
+            status ENUM('tersedia', 'keluar', 'rusak') NOT NULL DEFAULT 'tersedia',
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+    `);
+    await pool.execute(`
         CREATE TABLE IF NOT EXISTS devices (
             id INT AUTO_INCREMENT PRIMARY KEY,
             device_code VARCHAR(100) NOT NULL UNIQUE,
@@ -49,7 +74,10 @@ async function initSchema() {
             approved_by INT NULL,
             reject_reason TEXT NULL,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            CONSTRAINT fk_perm_asset FOREIGN KEY (asset_id) REFERENCES assets (id) ON DELETE CASCADE,
+            CONSTRAINT fk_perm_requested_by FOREIGN KEY (requested_by) REFERENCES users (id) ON DELETE RESTRICT,
+            CONSTRAINT fk_perm_approved_by FOREIGN KEY (approved_by) REFERENCES users (id) ON DELETE SET NULL
         )
     `);
     await pool.execute(`
@@ -63,7 +91,9 @@ async function initSchema() {
             reason VARCHAR(100) NULL,
             scanned_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             handled BOOLEAN NOT NULL DEFAULT FALSE,
-            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CONSTRAINT fk_log_asset FOREIGN KEY (asset_id) REFERENCES assets (id) ON DELETE SET NULL,
+            CONSTRAINT fk_log_device FOREIGN KEY (device_id) REFERENCES devices (id) ON DELETE RESTRICT
         )
     `);
 

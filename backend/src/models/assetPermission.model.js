@@ -1,11 +1,20 @@
 const { pool } = require('../config/database');
 
-async function getAllAssetPermissions() {
+async function getAllAssetPermissions(filters = {}) {
+    const clauses = [];
+    const values = [];
+    if (filters.requested_by) {
+        clauses.push('p.requested_by = ?');
+        values.push(filters.requested_by);
+    }
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const [rows] = await pool.execute(
         `SELECT p.*, u.name AS requester_name
          FROM asset_permissions p
          LEFT JOIN users u ON u.id = p.requested_by
-         ORDER BY p.created_at DESC`
+         ${where}
+         ORDER BY p.created_at DESC`,
+        values
     );
     return rows;
 }
