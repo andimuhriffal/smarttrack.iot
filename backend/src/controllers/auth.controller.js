@@ -36,11 +36,15 @@ async function register(req, res) {
             password,
             role: 'user'
         });
+        const publicUser = {
+            ...user,
+            role: user.role === 'user' ? 'pemohon' : user.role
+        };
 
         return res.status(201).json({
             success: true,
             message: 'Registrasi berhasil',
-            data: user
+            data: publicUser
         });
 
     } catch (error) {
@@ -78,7 +82,11 @@ async function login(req, res) {
             });
         }
 
-        const token = jwt.sign(user, env.jwt.secret, {
+        const authUser = {
+            ...user,
+            role: user.role === 'user' ? 'pemohon' : user.role
+        };
+        const token = jwt.sign(authUser, env.jwt.secret, {
             expiresIn: env.jwt.expiresIn
         });
 
@@ -86,7 +94,7 @@ async function login(req, res) {
             success: true,
             message: 'Login berhasil',
             token,
-            user
+            user: authUser
         });
 
     } catch (error) {
@@ -104,7 +112,7 @@ function getCurrentUser(req, res) {
 
     return res.status(200).json({
         success: true,
-        data: { id, name, email, role }
+        data: { id, name, email, role: role === 'user' ? 'pemohon' : role }
     });
 }
 

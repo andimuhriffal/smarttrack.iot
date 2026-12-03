@@ -7,11 +7,6 @@ import { apiErrorMessage } from '../services/api.js'
 import Button from '../components/ui/Button.jsx'
 import { Field, TextInput } from '../components/ui/Form.jsx'
 
-const DEMO_ACCOUNTS = [
-  { role: 'Admin', name: 'Andi Pratama', email: 'admin@smarttrack.id', password: 'admin123' },
-  { role: 'Pemohon', name: 'Budi Santoso', email: 'pemohon@smarttrack.id', password: 'pemohon123' },
-]
-
 export default function Login() {
   const { login, isAuthenticated } = useAuth()
   const navigate = useNavigate()
@@ -37,12 +32,6 @@ export default function Login() {
     }
   }
 
-  const fillDemo = (account) => {
-    setEmail(account.email)
-    setPassword(account.password)
-    setError('')
-  }
-
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-8">
       <div className="w-full max-w-md">
@@ -56,7 +45,7 @@ export default function Login() {
 
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-slate-900">Masuk</h2>
-          <p className="mt-0.5 text-sm text-slate-500">Masuk dengan akun demo di bawah ini.</p>
+          <p className="mt-0.5 text-sm text-slate-500">Masuk menggunakan akun yang terdaftar di sistem.</p>
 
           <form onSubmit={submit} className="mt-5 space-y-4">
             <Field label="Email" htmlFor="email">
@@ -91,31 +80,6 @@ export default function Login() {
             </Button>
           </form>
 
-          <div className="mt-6 border-t border-slate-200 pt-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Akun demo</p>
-            <div className="mt-2 space-y-2">
-              {DEMO_ACCOUNTS.map((account) => (
-                <button
-                  key={account.email}
-                  type="button"
-                  onClick={() => fillDemo(account)}
-                  className="flex w-full items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-left text-sm transition-colors hover:border-teal-600 hover:bg-teal-50"
-                >
-                  <span>
-                    <span className="font-semibold text-slate-900">{account.role}</span>
-                    <span className="text-slate-500"> — {account.name}</span>
-                    <span className="block font-mono text-xs text-slate-500">
-                      {account.email} / {account.password}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-xs font-medium text-teal-700">Isi otomatis</span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-3 text-xs text-slate-400">
-              Mode demo memakai token palsu dan data mock di memori (tanpa backend).
-            </p>
-          </div>
         </div>
       </div>
     </div>

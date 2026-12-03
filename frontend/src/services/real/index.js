@@ -1,6 +1,4 @@
-// Kumpulan service versi API asli — antarmuka fungsinya sama dengan versi mock.
-// Simulator TIDAK ada di mode real: /rfid/scan dan /devices/heartbeat hanya
-// dipakai perangkat, bukan frontend.
+// Layanan API backend yang dipakai langsung oleh halaman frontend.
 import * as auth from './auth.js'
 import * as assets from './assets.js'
 import * as devices from './devices.js'
@@ -33,9 +31,4 @@ export const dashboardService = { getSummary: dashboard.getSummary }
 export const reportsService = {
   getViolations: reports.getViolations,
   getActivity: reports.getActivity,
-}
-export const simulatorService = null
-
-export const resetDemoData = () => {
-  throw new Error('Reset data demo hanya tersedia di mode mock.')
 }

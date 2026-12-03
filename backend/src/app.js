@@ -5,6 +5,12 @@ const morgan = require('morgan');
 
 const authRoutes = require('./routes/auth.routes');
 const assetRoutes = require('./routes/asset.routes');
+const deviceRoutes = require('./routes/device.routes');
+const assetPermissionRoutes = require('./routes/assetPermission.routes');
+const assetLogRoutes = require('./routes/assetLog.routes');
+const dashboardRoutes = require('./routes/dashboard.routes');
+const reportsRoutes = require('./routes/reports.routes');
+const rfidRoutes = require('./routes/rfid.routes');
 
 const {
     notFoundHandler,
@@ -41,6 +47,12 @@ app.get('/health', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/assets', assetRoutes);
+app.use('/api/devices', deviceRoutes);
+app.use('/api/permissions', assetPermissionRoutes);
+app.use('/api/logs', assetLogRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/reports', reportsRoutes);
+app.use('/api/rfid', rfidRoutes);
 
 // =====================================
 // 404 HANDLER

@@ -1,6 +1,22 @@
 const { pool } = require('../config/database');
 
-async function getAllAssets() {
+async function getAllAssets(search = '') {
+    const term = String(search || '').trim();
+    if (term) {
+        const [rows] = await pool.execute(
+            `
+            SELECT
+                id, asset_code, asset_name, category, description,
+                rfid_uid, \`condition\`, status, created_at, updated_at
+            FROM assets
+            WHERE asset_code LIKE ? OR asset_name LIKE ? OR category LIKE ? OR rfid_uid LIKE ?
+            ORDER BY id DESC
+            `,
+            [`%${term}%`, `%${term}%`, `%${term}%`, `%${term}%`]
+        );
+        return rows;
+    }
+
     const [rows] = await pool.execute(
         `
         SELECT
@@ -105,10 +121,31 @@ async function deleteAsset(id) {
     return result.affectedRows > 0;
 }
 
+async function linkRfid(id, rfid_uid) {
+    const [existing] = await pool.execute(
+        'SELECT id, asset_code FROM assets WHERE rfid_uid = ? AND id != ? LIMIT 1',
+        [rfid_uid, id]
+    );
+
+    if (existing.length) {
+        const error = new Error(`UID sudah tertaut ke aset ${existing[0].asset_code}`);
+        error.code = 'RFID_DUPLICATE';
+        throw error;
+    }
+
+    await pool.execute(
+        'UPDATE assets SET rfid_uid = ? WHERE id = ?',
+        [rfid_uid || null, id]
+    );
+
+    return getAssetById(id);
+}
+
 module.exports = {
     getAllAssets,
     getAssetById,
     createAsset,
     updateAsset,
-    deleteAsset
+    deleteAsset,
+    linkRfid
 };

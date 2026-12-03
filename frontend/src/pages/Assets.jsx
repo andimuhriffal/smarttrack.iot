@@ -13,8 +13,13 @@ import { EmptyState, ErrorState, Pagination, Spinner, TableShell } from '../comp
 
 const PAGE_SIZE = 8
 const CATEGORIES = ['Laptop', 'Monitor', 'Proyektor', 'Printer', 'Lainnya']
+const ASSET_STATUS_LABELS = {
+  tersedia: 'Tersedia',
+  keluar: 'Keluar',
+  rusak: 'Rusak',
+}
 
-const emptyForm = { asset_code: '', asset_name: '', category: 'Laptop', rfid_uid: '', status: 'aktif' }
+const emptyForm = { asset_code: '', asset_name: '', category: 'Laptop', rfid_uid: '', status: 'tersedia' }
 
 export default function Assets() {
   const [rows, setRows] = useState([])
@@ -213,10 +218,12 @@ export default function Assets() {
                   <td className="px-4 py-3">
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                        asset.status === 'aktif' ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-600'
+                        asset.status === 'tersedia'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-zinc-200 text-zinc-600'
                       }`}
                     >
-                      {asset.status === 'aktif' ? 'Aktif' : 'Nonaktif'}
+                      {ASSET_STATUS_LABELS[asset.status] || asset.status}
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3">
@@ -273,8 +280,9 @@ export default function Assets() {
             </Field>
             <Field label="Status" htmlFor="status">
               <Select id="status" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-                <option value="aktif">Aktif</option>
-                <option value="nonaktif">Nonaktif</option>
+                <option value="tersedia">Tersedia</option>
+                <option value="keluar">Keluar</option>
+                <option value="rusak">Rusak</option>
               </Select>
             </Field>
           </div>

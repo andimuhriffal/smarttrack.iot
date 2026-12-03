@@ -2,7 +2,7 @@ const assetLogModel = require('../models/assetLog.model');
 
 async function getAssetLogs(req, res) {
     try {
-        const logs = await assetLogModel.getAllAssetLogs();
+        const logs = await assetLogModel.getAllAssetLogs(req.query);
 
         return res.status(200).json({
             success: true,
@@ -78,8 +78,26 @@ async function createAssetLog(req, res) {
     }
 }
 
+async function markAssetLogHandled(req, res) {
+    try {
+        const log = await assetLogModel.markHandled(req.params.id);
+        if (!log) {
+            return res.status(404).json({ success: false, message: 'Log tidak ditemukan' });
+        }
+        return res.status(200).json({
+            success: true,
+            message: 'Alarm ditandai sudah ditangani',
+            data: log
+        });
+    } catch (error) {
+        console.error('Mark log handled error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal menandai alarm' });
+    }
+}
+
 module.exports = {
     getAssetLogs,
     getAssetLogById,
-    createAssetLog
+    createAssetLog,
+    markAssetLogHandled
 };

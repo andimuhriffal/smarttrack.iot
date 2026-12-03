@@ -1,6 +1,5 @@
 // Implementasi service versi API asli (Express + MySQL).
-// Asumsi bentuk respons (ditulis di komentar tiap fungsi) mengikuti kontrak
-// API di brief. Belum bisa diuji karena backend belum ada.
+// Bentuk respons mengikuti respons login backend.
 import { api } from '../api.js'
 
 // POST /auth/login

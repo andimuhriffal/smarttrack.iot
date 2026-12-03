@@ -86,7 +86,7 @@ export default function Dashboard() {
         </div>
         {summary.recentLogs.length === 0 ? (
           <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <EmptyState title="Belum ada kejadian" description="Belum ada pemindaian yang tercatat. Coba Simulator RFID untuk membuat kejadian demo." />
+            <EmptyState title="Belum ada kejadian" description="Belum ada data pemindaian dari perangkat RFID." />
           </div>
         ) : (
           <TableShell>

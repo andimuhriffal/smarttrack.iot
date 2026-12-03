@@ -11,8 +11,14 @@ function readStoredUser() {
   try {
     const raw = localStorage.getItem(USER_KEY)
     const token = localStorage.getItem(TOKEN_KEY)
-    if (!raw || !token) return null
-    return { user: JSON.parse(raw), token }
+    if (!raw || !token || token.startsWith('mock-token-')) {
+      localStorage.removeItem(USER_KEY)
+      localStorage.removeItem(TOKEN_KEY)
+      return null
+    }
+    const user = JSON.parse(raw)
+    if (user.role === 'user') user.role = 'pemohon'
+    return { user, token }
   } catch {
     return null
   }

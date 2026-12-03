@@ -1,5 +1,5 @@
 const app = require('./src/app');
-const { testConnection } = require('./src/config/database');
+const { testConnection, initSchema } = require('./src/config/database');
 const env = require('./src/config/env');
 
 async function startServer() {
@@ -15,6 +15,7 @@ async function startServer() {
         }
 
         await testConnection();
+        await initSchema();
 
         app.listen(env.port, () => {
             console.log('');
