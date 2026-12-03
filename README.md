@@ -56,7 +56,8 @@ Endpoint autentikasi:
 - `GET/POST http://localhost:5000/api/assets` dan
   `GET/PUT/DELETE http://localhost:5000/api/assets/:id` — semua route aset
   membutuhkan Bearer Token. Kolom aset: `asset_code`, `asset_name`, `category`,
-  `location`, `status`, dan `purchase_date`.
+  `description`, `rfid_uid`, `condition`, dan `status` (`tersedia`, `keluar`,
+  atau `rusak`). `created_at` dan `updated_at` dikelola database.
 - `GET http://localhost:5000/health` — cek server.
 
 Password baru disimpan menggunakan bcrypt. Jika database sudah memiliki password

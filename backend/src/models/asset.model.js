@@ -8,9 +8,12 @@ async function getAllAssets() {
             asset_code,
             asset_name,
             category,
-            location,
+            description,
+            rfid_uid,
+            \`condition\`,
             status,
-            purchase_date
+            created_at,
+            updated_at
         FROM assets
         ORDER BY id DESC
         `
@@ -27,9 +30,12 @@ async function getAssetById(id) {
             asset_code,
             asset_name,
             category,
-            location,
+            description,
+            rfid_uid,
+            \`condition\`,
             status,
-            purchase_date
+            created_at,
+            updated_at
         FROM assets
         WHERE id = ?
         LIMIT 1
@@ -43,19 +49,20 @@ async function getAssetById(id) {
 async function createAsset({
     asset_code,
     asset_name,
-    category,
-    location,
-    status,
-    purchase_date
+    category = null,
+    description = null,
+    rfid_uid = null,
+    condition = null,
+    status = 'tersedia'
 }) {
     const [result] = await pool.execute(
         `
         INSERT INTO assets
-            (asset_code, asset_name, category, location, status, purchase_date)
+            (asset_code, asset_name, category, description, rfid_uid, \`condition\`, status)
         VALUES
-            (?, ?, ?, ?, ?, ?)
+            (?, ?, ?, ?, ?, ?, ?)
         `,
-        [asset_code, asset_name, category, location, status, purchase_date]
+        [asset_code, asset_name, category, description, rfid_uid, condition, status]
     );
 
     return getAssetById(result.insertId);
@@ -64,10 +71,11 @@ async function createAsset({
 async function updateAsset(id, {
     asset_code,
     asset_name,
-    category,
-    location,
-    status,
-    purchase_date
+    category = null,
+    description = null,
+    rfid_uid = null,
+    condition = null,
+    status = 'tersedia'
 }) {
     await pool.execute(
         `
@@ -76,12 +84,13 @@ async function updateAsset(id, {
             asset_code = ?,
             asset_name = ?,
             category = ?,
-            location = ?,
-            status = ?,
-            purchase_date = ?
+            description = ?,
+            rfid_uid = ?,
+            \`condition\` = ?,
+            status = ?
         WHERE id = ?
         `,
-        [asset_code, asset_name, category, location, status, purchase_date, id]
+        [asset_code, asset_name, category, description, rfid_uid, condition, status, id]
     );
 
     return getAssetById(id);
