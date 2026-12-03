@@ -6,22 +6,18 @@ import {
   ClipboardCheck,
   Cpu,
   FileText,
-  FlaskConical,
   LayoutDashboard,
   LogOut,
   Menu,
   Nfc,
   Radar,
-  RotateCcw,
   ShieldCheck,
   X,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext.jsx'
-import { isMockMode, resetDemoData } from '../services/index.js'
 import { RoleBadge } from './ui/Badge.jsx'
 import Button from './ui/Button.jsx'
-import { ConfirmDialog } from './ui/Modal.jsx'
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'pemohon'] },
@@ -32,15 +28,11 @@ const NAV = [
   { to: '/monitoring', label: 'Monitoring', icon: Radar, roles: ['admin', 'pemohon'] },
   { to: '/alarms', label: 'Alarm', icon: BellRing, roles: ['admin'] },
   { to: '/reports', label: 'Laporan', icon: FileText, roles: ['admin'] },
-  { to: '/dev/simulator', label: 'Simulator RFID', icon: FlaskConical, roles: ['admin'], mockOnly: true },
 ]
 
 function SidebarContent({ onNavigate }) {
   const { user } = useAuth()
-  const items = NAV.filter(
-    (item) =>
-      item.roles.includes(user?.role) && (!item.mockOnly || isMockMode),
-  )
+  const items = NAV.filter((item) => item.roles.includes(user?.role))
   return (
     <div className="flex h-full flex-col bg-slate-900 text-slate-200">
       <div className="flex items-center gap-2.5 px-5 pb-5 pt-6">
@@ -71,7 +63,7 @@ function SidebarContent({ onNavigate }) {
       </nav>
       <div className="border-t border-slate-800 px-5 py-4 text-xs text-slate-400">
         <p>Prototipe pelatihan</p>
-        <p className="mt-0.5">React + Tailwind + Mock API</p>
+        <p className="mt-0.5">Terhubung ke backend API</p>
       </div>
     </div>
   )
@@ -79,7 +71,6 @@ function SidebarContent({ onNavigate }) {
 
 export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [confirmReset, setConfirmReset] = useState(false)
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
@@ -87,13 +78,6 @@ export default function Layout() {
     await logout()
     toast.success('Anda sudah keluar.')
     navigate('/login', { replace: true })
-  }
-
-  const handleReset = () => {
-    resetDemoData()
-    toast.success('Data demo sudah direset ke kondisi awal.')
-    navigate('/dashboard', { replace: true })
-    window.location.reload()
   }
 
   return (
@@ -132,19 +116,8 @@ export default function Layout() {
             <Menu className="h-5 w-5" />
           </button>
           <div className="hidden items-center gap-2 sm:flex">
-            {isMockMode && (
-              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
-                MODE DEMO (DATA MOCK)
-              </span>
-            )}
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            {isMockMode && (
-              <Button variant="ghost" size="sm" onClick={() => setConfirmReset(true)} title="Kembalikan data demo ke kondisi awal">
-                <RotateCcw className="h-4 w-4" />
-                <span className="hidden md:inline">Reset data demo</span>
-              </Button>
-            )}
             <div className="flex items-center gap-2 border-l border-slate-200 pl-2 sm:pl-3">
               <div className="text-right">
                 <p className="max-w-[140px] truncate text-sm font-semibold text-slate-900">{user?.name}</p>
@@ -164,15 +137,6 @@ export default function Layout() {
         </main>
       </div>
 
-      <ConfirmDialog
-        open={confirmReset}
-        onClose={() => setConfirmReset(false)}
-        onConfirm={handleReset}
-        title="Reset data demo?"
-        message="Semua perubahan (aset, izin, log, perangkat) akan dikembalikan ke kondisi seed awal. Tindakan ini tidak bisa dibatalkan."
-        confirmLabel="Ya, reset"
-        danger
-      />
     </div>
   )
 }

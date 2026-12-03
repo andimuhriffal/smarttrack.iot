@@ -11,7 +11,6 @@ import Permissions from './pages/Permissions.jsx'
 import Monitoring from './pages/Monitoring.jsx'
 import Alarms from './pages/Alarms.jsx'
 import Reports from './pages/Reports.jsx'
-import Simulator from './pages/Simulator.jsx'
 
 export default function App() {
   return (
@@ -66,14 +65,6 @@ export default function App() {
             element={
               <ProtectedRoute roles={['admin']}>
                 <Reports />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dev/simulator"
-            element={
-              <ProtectedRoute roles={['admin']}>
-                <Simulator />
               </ProtectedRoute>
             }
           />

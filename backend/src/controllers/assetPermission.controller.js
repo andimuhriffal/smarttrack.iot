@@ -53,17 +53,27 @@ async function getAssetPermissionById(req, res) {
 async function createAssetPermission(req, res) {
     try {
         const permissionData = req.body;
-
-        if (!permissionData) {
+        if (!permissionData?.asset_id || !permissionData?.reason ||
+            !permissionData?.valid_from || !permissionData?.valid_until) {
             return res.status(400).json({
                 success: false,
-                message: 'Data permission wajib diisi'
+                message: 'Aset, alasan, tanggal mulai, dan tanggal selesai wajib diisi'
+            });
+        }
+        if (new Date(permissionData.valid_until) <= new Date(permissionData.valid_from)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Tanggal selesai harus setelah tanggal mulai'
             });
         }
 
         const permission =
             await assetPermissionModel.createAssetPermission(
-                permissionData
+                {
+                    ...permissionData,
+                    requested_by: permissionData.requested_by || req.user.id,
+                    status: 'pending'
+                }
             );
 
         return res.status(201).json({
@@ -150,10 +160,58 @@ async function deleteAssetPermission(req, res) {
     }
 }
 
+async function approveAssetPermission(req, res) {
+    try {
+        const permission = await assetPermissionModel.getAssetPermissionById(req.params.id);
+        if (!permission) {
+            return res.status(404).json({ success: false, message: 'Permohonan tidak ditemukan' });
+        }
+        if (permission.status !== 'pending') {
+            return res.status(400).json({ success: false, message: 'Hanya permohonan pending yang bisa disetujui' });
+        }
+        const updated = await assetPermissionModel.updateAssetPermission(req.params.id, {
+            status: 'disetujui',
+            approved_by: req.user.id,
+            reject_reason: null
+        });
+        return res.status(200).json({ success: true, message: 'Permohonan disetujui', data: updated });
+    } catch (error) {
+        console.error('Approve permission error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal menyetujui permohonan' });
+    }
+}
+
+async function rejectAssetPermission(req, res) {
+    try {
+        const reason = String(req.body?.reason || '').trim();
+        if (!reason) {
+            return res.status(400).json({ success: false, message: 'Alasan penolakan wajib diisi' });
+        }
+        const permission = await assetPermissionModel.getAssetPermissionById(req.params.id);
+        if (!permission) {
+            return res.status(404).json({ success: false, message: 'Permohonan tidak ditemukan' });
+        }
+        if (permission.status !== 'pending') {
+            return res.status(400).json({ success: false, message: 'Hanya permohonan pending yang bisa ditolak' });
+        }
+        const updated = await assetPermissionModel.updateAssetPermission(req.params.id, {
+            status: 'ditolak',
+            approved_by: req.user.id,
+            reject_reason: reason
+        });
+        return res.status(200).json({ success: true, message: 'Permohonan ditolak', data: updated });
+    } catch (error) {
+        console.error('Reject permission error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal menolak permohonan' });
+    }
+}
+
 module.exports = {
     getAssetPermissions,
     getAssetPermissionById,
     createAssetPermission,
     updateAssetPermission,
-    deleteAssetPermission
+    deleteAssetPermission,
+    approveAssetPermission,
+    rejectAssetPermission
 };

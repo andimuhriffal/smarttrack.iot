@@ -70,7 +70,7 @@ export default function Monitoring() {
         <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
           <EmptyState
             title="Tidak ada kejadian"
-            description="Belum ada pemindaian yang cocok dengan filter. Coba Simulator RFID untuk membuat kejadian demo."
+            description="Belum ada data pemindaian yang cocok dengan filter."
           />
         </div>
       ) : (

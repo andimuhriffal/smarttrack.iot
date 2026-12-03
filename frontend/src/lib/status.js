@@ -32,7 +32,7 @@ export function resultMeta(result) {
 
 // --- Status izin ---
 // Izin berlaku hanya jika status 'disetujui' DAN sekarang berada di antara
-// valid_from dan valid_until. Aturan ini dipakai juga oleh scanEngine mock.
+// valid_from dan valid_until. Aturan ini juga diterapkan backend saat scan RFID.
 export function isPermissionActive(p, now = new Date()) {
   if (!p || p.status !== 'disetujui') return false
   const from = new Date(p.valid_from)

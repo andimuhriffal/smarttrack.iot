@@ -52,23 +52,34 @@ async function getDeviceById(req, res) {
 async function createDevice(req, res) {
     try {
         const deviceData = req.body;
-
-        if (!deviceData) {
+        if (!deviceData?.device_code || !deviceData?.location) {
             return res.status(400).json({
                 success: false,
-                message: 'Data device wajib diisi'
+                message: 'Kode dan lokasi perangkat wajib diisi'
             });
         }
 
-        const device = await deviceModel.createDevice(deviceData);
+        const created = await deviceModel.createDevice({
+            device_code: String(deviceData.device_code).trim(),
+            location: String(deviceData.location).trim()
+        });
 
         return res.status(201).json({
             success: true,
             message: 'Device berhasil ditambahkan',
-            data: device
+            data: {
+                device: created.device,
+                api_key: created.apiKey
+            }
         });
 
     } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({
+                success: false,
+                message: 'Kode perangkat sudah terdaftar'
+            });
+        }
         console.error('Create device error:', error);
 
         return res.status(500).json({

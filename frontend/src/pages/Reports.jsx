@@ -173,7 +173,7 @@ export default function Reports() {
         <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
           <EmptyState
             title="Tidak ada data"
-            description="Tidak ada catatan yang cocok dengan filter. Ubah rentang tanggal atau hasil, atau buat kejadian lewat Simulator RFID."
+            description="Tidak ada catatan yang cocok dengan filter. Ubah rentang tanggal atau hasil."
           />
         </div>
       ) : (
