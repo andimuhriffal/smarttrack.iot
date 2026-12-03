@@ -4,6 +4,16 @@ const env = require('./src/config/env');
 
 async function startServer() {
     try {
+        if (
+            !env.jwt.secret ||
+            env.jwt.secret.length < 32 ||
+            /ganti|change.?me|placeholder/i.test(env.jwt.secret)
+        ) {
+            throw new Error(
+                'JWT_SECRET must be a non-placeholder secret with at least 32 characters.'
+            );
+        }
+
         await testConnection();
 
         app.listen(env.port, () => {

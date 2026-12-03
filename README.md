@@ -4,8 +4,9 @@ Dashboard frontend untuk sistem keamanan aset berbasis RFID (prototipe pelatihan
 Aset ditempeli tag RFID pasif; reader di pintu membaca UID tag, sistem memeriksa
 izin keluar yang masih berlaku, lalu mencatat hasilnya dan menampilkannya di sini.
 
-> **Status:** frontend saja. Backend (Express + MySQL) dan firmware NodeMCU
-> dikerjakan belakangan. Aplikasi berjalan penuh tanpa backend memakai data mock.
+> **Status:** frontend berjalan penuh memakai data mock secara default. Backend
+> Express + MySQL menyediakan autentikasi; endpoint resource lainnya belum
+> dihubungkan ke aplikasi.
 
 ## Teknologi
 
@@ -30,6 +31,35 @@ npm run preview  # sajikan hasil build
 ```
 
 Buka `http://localhost:5173`.
+
+## Backend (autentikasi)
+
+Backend berada di folder `backend/` dan membutuhkan MySQL. Atur koneksi database
+serta `JWT_SECRET` di `backend/.env`, kemudian jalankan:
+
+```powershell
+cd backend
+npm install
+npm run dev
+```
+
+`JWT_SECRET` harus berupa secret non-placeholder minimal 32 karakter. Buat nilai
+acak dengan `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
+dan simpan hanya di `backend/.env`.
+
+Endpoint autentikasi:
+
+- `POST http://localhost:5000/api/auth/register` — membuat user dengan role `user`.
+- `POST http://localhost:5000/api/auth/login` — mengembalikan JWT dan data user.
+- `GET http://localhost:5000/api/auth/me` — membutuhkan header
+  `Authorization: Bearer <token>`.
+- `GET http://localhost:5000/health` — cek server.
+
+Password baru disimpan menggunakan bcrypt. Jika database sudah memiliki password
+plaintext, buat backup terlebih dahulu lalu jalankan `npm run migrate:passwords`
+dari folder `backend/` untuk mengubah password lama menjadi hash. Kolom
+`users.password` harus dapat menampung setidaknya 60 karakter (disarankan
+`VARCHAR(255)`). Tes autentikasi dapat dijalankan dengan `npm test`.
 
 ## Konfigurasi (.env)
 

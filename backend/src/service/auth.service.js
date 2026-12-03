@@ -1,14 +1,11 @@
 const userModel = require('../models/user.model');
+const { comparePassword } = require('../utils/hash');
 
 async function login(email, password) {
     const user = await userModel.findUserByEmail(email);
 
-    if (!user) {
-        throw new Error('Email atau password salah');
-    }
-
-    if (password !== user.password) {
-        throw new Error('Email atau password salah');
+    if (!user || !(await comparePassword(password, user.password))) {
+        return null;
     }
 
     return {

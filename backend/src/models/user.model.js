@@ -1,4 +1,5 @@
 const { pool } = require('../config/database');
+const { hashPassword } = require('../utils/hash');
 
 async function findUserByEmail(email) {
     const [rows] = await pool.execute(
@@ -60,6 +61,8 @@ async function getUserById(id) {
 }
 
 async function createUser({ name, email, password, role }) {
+    const hashedPassword = await hashPassword(password);
+
     const [result] = await pool.execute(
         `
         INSERT INTO users
@@ -67,7 +70,7 @@ async function createUser({ name, email, password, role }) {
         VALUES
             (?, ?, ?, ?)
         `,
-        [name, email, password, role]
+        [name, email, hashedPassword, role]
     );
 
     return getUserById(result.insertId);

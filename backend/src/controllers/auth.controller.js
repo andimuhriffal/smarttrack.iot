@@ -1,10 +1,20 @@
 const userModel = require('../models/user.model');
+const authService = require('../service/auth.service');
+const jwt = require('jsonwebtoken');
+const env = require('../config/env');
 
 async function register(req, res) {
     try {
-        const { name, email, password, role } = req.body;
+        const { name, email, password } = req.body || {};
 
-        if (!name || !email || !password) {
+        if (
+            typeof name !== 'string' ||
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            !name.trim() ||
+            !email.trim() ||
+            !password
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Nama, email, dan password wajib diisi'
@@ -24,7 +34,7 @@ async function register(req, res) {
             name,
             email,
             password,
-            role: role || 'user'
+            role: 'user'
         });
 
         return res.status(201).json({
@@ -45,16 +55,21 @@ async function register(req, res) {
 
 async function login(req, res) {
     try {
-        const { email, password } = req.body;
+        const { email, password } = req.body || {};
 
-        if (!email || !password) {
+        if (
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            !email.trim() ||
+            !password
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Email dan password wajib diisi'
             });
         }
 
-        const user = await userModel.findUserByEmail(email);
+        const user = await authService.login(email, password);
 
         if (!user) {
             return res.status(401).json({
@@ -63,24 +78,15 @@ async function login(req, res) {
             });
         }
 
-        if (password !== user.password) {
-            return res.status(401).json({
-                success: false,
-                message: 'Email atau password salah'
-            });
-        }
-
-        const userData = {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            role: user.role
-        };
+        const token = jwt.sign(user, env.jwt.secret, {
+            expiresIn: env.jwt.expiresIn
+        });
 
         return res.status(200).json({
             success: true,
             message: 'Login berhasil',
-            data: userData
+            token,
+            user
         });
 
     } catch (error) {
@@ -93,7 +99,17 @@ async function login(req, res) {
     }
 }
 
+function getCurrentUser(req, res) {
+    const { id, name, email, role } = req.user;
+
+    return res.status(200).json({
+        success: true,
+        data: { id, name, email, role }
+    });
+}
+
 module.exports = {
     register,
-    login
+    login,
+    getCurrentUser
 };
