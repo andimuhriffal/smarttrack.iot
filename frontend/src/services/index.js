@@ -6,4 +6,5 @@ export {
   logsService,
   dashboardService,
   reportsService,
+  rfidService,
 } from './real/index.js'

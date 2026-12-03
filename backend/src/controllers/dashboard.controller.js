@@ -1,8 +1,12 @@
 const { pool } = require('../config/database');
+const deviceModel = require('../models/device.model');
 const assetLogModel = require('../models/assetLog.model');
 
 async function getDashboardSummary(req, res) {
     try {
+        // Segarkan dulu status perangkat (yang lama tak kirim heartbeat -> offline)
+        // supaya hitungan devicesOnline di dashboard benar.
+        await deviceModel.markStaleDevicesOffline();
         const [[assets]] = await pool.execute(
             `SELECT COUNT(*) AS totalAssets,
                     SUM(rfid_uid IS NOT NULL AND rfid_uid != '') AS assetsWithRfid

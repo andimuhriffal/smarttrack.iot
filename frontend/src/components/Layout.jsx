@@ -9,20 +9,17 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Nfc,
   Radar,
   ShieldCheck,
+  User,
   X,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext.jsx'
-import { RoleBadge } from './ui/Badge.jsx'
-import Button from './ui/Button.jsx'
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'pemohon'] },
   { to: '/assets', label: 'Manajemen Aset', icon: Boxes, roles: ['admin'] },
-  { to: '/rfid', label: 'Manajemen RFID', icon: Nfc, roles: ['admin'] },
   { to: '/devices', label: 'Perangkat', icon: Cpu, roles: ['admin'] },
   { to: '/permissions', label: 'Manajemen Izin', icon: ClipboardCheck, roles: ['admin', 'pemohon'] },
   { to: '/monitoring', label: 'Monitoring', icon: Radar, roles: ['admin', 'pemohon'] },
@@ -81,7 +78,7 @@ export default function Layout() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-100">
+    <div className="flex h-screen overflow-hidden bg-slate-950">
       {/* Sidebar desktop */}
       <aside className="hidden w-64 shrink-0 lg:block">
         <SidebarContent />
@@ -98,7 +95,7 @@ export default function Layout() {
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Tutup menu"
-            className="absolute right-3 top-3 rounded-lg bg-white p-2 text-slate-700 shadow"
+            className="absolute right-3 top-3 rounded-lg bg-slate-800 p-2 text-slate-200 shadow"
           >
             <X className="h-5 w-5" />
           </button>
@@ -106,28 +103,38 @@ export default function Layout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-4 sm:px-6">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
             aria-label="Buka menu"
-            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+            className="rounded-lg p-2 text-slate-300 hover:bg-slate-800 lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
           <div className="hidden items-center gap-2 sm:flex">
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-2 border-l border-slate-200 pl-2 sm:pl-3">
-              <div className="text-right">
-                <p className="max-w-[140px] truncate text-sm font-semibold text-slate-900">{user?.name}</p>
-                <p className="hidden text-xs text-slate-500 sm:block">{user?.email}</p>
-              </div>
-              <RoleBadge role={user?.role} />
-              <Button variant="ghost" size="sm" onClick={handleLogout} title="Keluar">
+            <div className="flex items-center gap-2 border-l border-slate-800 pl-2 sm:pl-3">
+              <span className={`rounded-lg p-2 ${user?.role === 'admin' ? 'bg-teal-500/10 text-teal-300' : 'bg-sky-500/10 text-sky-300'}`}
+                title={user?.role === 'admin' ? 'Admin' : 'Pemohon'}
+              >
+                {user?.role === 'admin' ? (
+                  <ShieldCheck className="h-4 w-4" aria-hidden />
+                ) : (
+                  <User className="h-4 w-4" aria-hidden />
+                )}
+              </span>
+              <p className="max-w-[140px] truncate text-sm font-semibold text-slate-100">{user?.name}</p>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Keluar"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+              >
                 <LogOut className="h-4 w-4" />
                 <span className="hidden md:inline">Keluar</span>
-              </Button>
+              </button>
             </div>
           </div>
         </header>

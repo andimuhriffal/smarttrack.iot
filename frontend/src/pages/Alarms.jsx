@@ -16,7 +16,7 @@ const VIOLATIONS = ['ditolak', 'tidak dikenal']
 function AlarmTable({ title, rows, onHandle, emptyText }) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="rounded-xl border border-slate-800 bg-slate-900">
         <EmptyState title={title} description={emptyText} />
       </div>
     )
@@ -24,7 +24,7 @@ function AlarmTable({ title, rows, onHandle, emptyText }) {
   return (
     <TableShell>
       <thead>
-        <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+        <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-400">
           <th className="px-4 py-3 font-medium">Waktu</th>
           <th className="px-4 py-3 font-medium">UID / Aset</th>
           <th className="px-4 py-3 font-medium">Perangkat</th>
@@ -35,21 +35,21 @@ function AlarmTable({ title, rows, onHandle, emptyText }) {
       </thead>
       <tbody>
         {rows.map((log) => (
-          <tr key={log.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-            <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDateTime(log.scanned_at)}</td>
+          <tr key={log.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/60">
+            <td className="whitespace-nowrap px-4 py-3 text-slate-400">{formatDateTime(log.scanned_at)}</td>
             <td className="px-4 py-3">
-              <p className="font-mono text-xs text-slate-900">{displayUid(log.rfid_uid)}</p>
-              <p className="text-xs text-slate-500">
+              <p className="font-mono text-xs text-slate-100">{displayUid(log.rfid_uid)}</p>
+              <p className="text-xs text-slate-400">
                 {log.asset ? `${log.asset.asset_code} — ${log.asset.asset_name}` : 'Tag tidak dikenal'}
               </p>
             </td>
-            <td className="px-4 py-3 text-slate-600">
+            <td className="px-4 py-3 text-slate-400">
               {log.device ? `${log.device.device_code} (${log.device.location})` : '-'}
             </td>
             <td className="px-4 py-3">
               <ResultBadge result={log.result} />
             </td>
-            <td className="px-4 py-3 text-xs text-slate-500">
+            <td className="px-4 py-3 text-xs text-slate-400">
               {log.result === 'ditolak'
                 ? log.reason === 'izin_kedaluwarsa'
                   ? 'Izin sudah kedaluwarsa'
@@ -59,7 +59,7 @@ function AlarmTable({ title, rows, onHandle, emptyText }) {
             {onHandle && (
               <td className="px-4 py-3">
                 <Button variant="secondary" size="sm" onClick={() => onHandle(log)}>
-                  <CheckCheck className="h-4 w-4 text-emerald-600" /> Tandai Ditangani
+                  <CheckCheck className="h-4 w-4 text-emerald-400" /> Tandai Ditangani
                 </Button>
               </td>
             )}
@@ -104,13 +104,13 @@ export default function Alarms() {
         title="Manajemen Alarm"
         description="Pelanggaran (ditolak + tidak dikenal) yang perlu ditindaklanjuti. Tandai sudah ditangani setelah dicek ke lapangan."
         actions={
-          <span className="rounded-full bg-red-100 px-3 py-1 text-sm font-semibold text-red-800">
+          <span className="rounded-full bg-red-500/15 px-3 py-1 text-sm font-semibold text-red-300">
             {open.length} belum ditangani
           </span>
         }
       />
 
-      <h2 className="mb-3 text-base font-semibold text-slate-900">Belum Ditangani ({open.length})</h2>
+      <h2 className="mb-3 text-base font-semibold text-slate-100">Belum Ditangani ({open.length})</h2>
       <div className={busyId ? 'pointer-events-none opacity-60' : ''}>
         <AlarmTable
           title="Tidak ada alarm terbuka"
@@ -120,7 +120,7 @@ export default function Alarms() {
         />
       </div>
 
-      <h2 className="mb-3 mt-8 text-base font-semibold text-slate-900">Sudah Ditangani ({handled.length})</h2>
+      <h2 className="mb-3 mt-8 text-base font-semibold text-slate-100">Sudah Ditangani ({handled.length})</h2>
       <AlarmTable
         title="Belum ada alarm yang ditangani"
         rows={handled}

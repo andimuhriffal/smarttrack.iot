@@ -23,8 +23,8 @@ export default function Devices() {
   const [newKey, setNewKey] = useState(null) // { device, apiKey } — hanya hidup sampai modal ditutup
   const [copied, setCopied] = useState(false)
 
-  const load = async () => {
-    setLoading(true)
+  const load = async (showLoading = true) => {
+    if (showLoading) setLoading(true)
     setError(null)
     try {
       setRows(await devicesService.listDevices())
@@ -37,6 +37,10 @@ export default function Devices() {
 
   useEffect(() => {
     load()
+    // Perbarui status perangkat tiap 5 detik supaya alat yang mati
+    // langsung tampil Offline tanpa perlu refresh halaman.
+    const id = setInterval(() => load(false), 5000)
+    return () => clearInterval(id)
   }, [])
 
   const submit = async (e) => {
@@ -91,13 +95,13 @@ export default function Devices() {
       ) : error ? (
         <ErrorState message={error.message} onRetry={load} />
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="rounded-xl border border-slate-800 bg-slate-900">
           <EmptyState title="Belum ada perangkat" description="Daftarkan reader pertama (mis. Pintu Utama) untuk mulai." />
         </div>
       ) : (
         <TableShell>
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-400">
               <th className="px-4 py-3 font-medium">Kode</th>
               <th className="px-4 py-3 font-medium">Lokasi</th>
               <th className="px-4 py-3 font-medium">Status</th>
@@ -106,15 +110,15 @@ export default function Devices() {
           </thead>
           <tbody>
             {rows.map((device) => (
-              <tr key={device.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">{device.device_code}</td>
-                <td className="px-4 py-3 text-slate-700">{device.location}</td>
+              <tr key={device.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/60">
+                <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-100">{device.device_code}</td>
+                <td className="px-4 py-3 text-slate-300">{device.location}</td>
                 <td className="px-4 py-3">
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${
                       device.device_status === 'online'
-                        ? 'bg-emerald-100 text-emerald-800 ring-emerald-200'
-                        : 'bg-zinc-200 text-zinc-600 ring-zinc-300'
+                        ? 'bg-emerald-500/15 text-emerald-300 ring-emerald-200'
+                        : 'bg-zinc-500/20 text-zinc-300 ring-zinc-300'
                     }`}
                   >
                     <span
@@ -123,7 +127,7 @@ export default function Devices() {
                     {device.device_status === 'online' ? 'Online' : 'Offline'}
                   </span>
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                <td className="whitespace-nowrap px-4 py-3 text-slate-400">
                   {device.last_seen ? formatDateTime(device.last_seen) : 'Belum pernah'}
                 </td>
               </tr>
@@ -153,7 +157,7 @@ export default function Devices() {
             />
           </Field>
           {formError && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+            <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-300">
               {formError}
             </p>
           )}
@@ -171,25 +175,25 @@ export default function Devices() {
       {/* API key — tampil SEKALI saja */}
       <Modal open={!!newKey} onClose={closeKeyModal} title="Perangkat berhasil didaftarkan">
         <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-inset ring-amber-200">
+          <div className="flex items-start gap-3 rounded-lg bg-amber-500/10 px-4 py-3 text-sm text-amber-300 ring-1 ring-inset ring-amber-500/30">
             <KeyRound className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <p>
               <strong>Simpan API key ini sekarang.</strong> Key hanya ditampilkan sekali dan tidak bisa
               dilihat lagi setelah jendela ini ditutup. Perangkat memakai key ini di header{' '}
-              <code className="rounded bg-amber-100 px-1 font-mono text-xs">X-Device-Key</code>.
+              <code className="rounded bg-amber-500/15 px-1 font-mono text-xs">X-Device-Key</code>.
             </p>
           </div>
           <div>
-            <p className="text-sm font-medium text-slate-700">
-              Perangkat: <span className="font-semibold text-slate-900">{newKey?.device.device_code}</span> (
+            <p className="text-sm font-medium text-slate-300">
+              Perangkat: <span className="font-semibold text-slate-100">{newKey?.device.device_code}</span> (
               {newKey?.device.location})
             </p>
             <div className="mt-2 flex items-center gap-2">
-              <code className="flex-1 break-all rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900">
+              <code className="flex-1 break-all rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100">
                 {newKey?.apiKey}
               </code>
               <Button variant="secondary" size="sm" onClick={copyKey}>
-                {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
                 {copied ? 'Disalin' : 'Salin'}
               </Button>
             </div>

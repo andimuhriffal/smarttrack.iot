@@ -8,7 +8,7 @@ export default function ProtectedRoute({ children, roles }) {
 
   if (!ready) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-100">
+      <div className="flex h-screen items-center justify-center bg-slate-950">
         <Spinner label="Memeriksa sesi..." />
       </div>
     )

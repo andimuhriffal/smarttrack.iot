@@ -6,6 +6,7 @@ import * as permissions from './permissions.js'
 import * as logs from './logs.js'
 import * as dashboard from './dashboard.js'
 import * as reports from './reports.js'
+import * as rfid from './rfid.js'
 
 export const authService = { login: auth.login, logout: auth.logout }
 export const assetsService = {
@@ -31,4 +32,8 @@ export const dashboardService = { getSummary: dashboard.getSummary }
 export const reportsService = {
   getViolations: reports.getViolations,
   getActivity: reports.getActivity,
+}
+export const rfidService = {
+  startScanSession: rfid.startScanSession,
+  getLatestScan: rfid.getLatestScan,
 }

@@ -11,6 +11,7 @@ body,
 }
 
 body {
+  color-scheme: dark;
   font-family: var(--font-sans);
   background-color: #f8fafc;
   color: #0f172a;
@@ -29,4 +30,17 @@ body {
 .nice-scroll::-webkit-scrollbar-thumb {
   background: #334155;
   border-radius: 9999px;
+}
+
+/* ===== Halaman login — tema IoT / RFID (tenang) ===== */
+@keyframes radar-sweep {
+  to { transform: rotate(360deg); }
+}
+
+.animate-radar-sweep { animation: radar-sweep 6s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-radar-sweep {
+    animation: none;
+  }
 }

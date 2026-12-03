@@ -6,28 +6,28 @@ export const SCAN_RESULTS = ['diizinkan', 'ditolak', 'tidak dikenal', 'koneksi g
 export const RESULT_META = {
   diizinkan: {
     label: 'Diizinkan',
-    badge: 'bg-emerald-100 text-emerald-800 ring-emerald-200',
+    badge: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30',
     dot: 'bg-emerald-500',
   },
   ditolak: {
     label: 'Ditolak',
-    badge: 'bg-red-100 text-red-800 ring-red-200',
+    badge: 'bg-red-500/15 text-red-300 ring-red-500/30',
     dot: 'bg-red-500',
   },
   'tidak dikenal': {
     label: 'Tidak Dikenal',
-    badge: 'bg-orange-100 text-orange-800 ring-orange-200',
+    badge: 'bg-orange-500/15 text-orange-300 ring-orange-500/30',
     dot: 'bg-orange-500',
   },
   'koneksi gagal': {
     label: 'Koneksi Gagal',
-    badge: 'bg-zinc-600 text-white ring-zinc-500',
+    badge: 'bg-zinc-500/20 text-zinc-300 ring-zinc-500/40',
     dot: 'bg-zinc-500',
   },
 }
 
 export function resultMeta(result) {
-  return RESULT_META[result] || { label: result, badge: 'bg-zinc-100 text-zinc-700 ring-zinc-200', dot: 'bg-zinc-400' }
+  return RESULT_META[result] || { label: result, badge: 'bg-zinc-500/15 text-zinc-300 ring-zinc-500/30', dot: 'bg-zinc-400' }
 }
 
 // --- Status izin ---
@@ -48,14 +48,14 @@ export function permissionDisplayStatus(p, now = new Date()) {
 }
 
 export const PERMISSION_META = {
-  pending: { label: 'Pending', badge: 'bg-yellow-100 text-yellow-800 ring-yellow-200' },
-  disetujui: { label: 'Disetujui', badge: 'bg-emerald-100 text-emerald-800 ring-emerald-200' },
-  ditolak: { label: 'Ditolak', badge: 'bg-red-100 text-red-800 ring-red-200' },
-  kedaluwarsa: { label: 'Kedaluwarsa', badge: 'bg-zinc-200 text-zinc-600 ring-zinc-300' },
+  pending: { label: 'Pending', badge: 'bg-yellow-500/15 text-yellow-300 ring-yellow-500/30' },
+  disetujui: { label: 'Disetujui', badge: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30' },
+  ditolak: { label: 'Ditolak', badge: 'bg-red-500/15 text-red-300 ring-red-500/30' },
+  kedaluwarsa: { label: 'Kedaluwarsa', badge: 'bg-zinc-500/20 text-zinc-300 ring-zinc-500/40' },
 }
 
 export function permissionMeta(status) {
-  return PERMISSION_META[status] || { label: status, badge: 'bg-zinc-100 text-zinc-700 ring-zinc-200' }
+  return PERMISSION_META[status] || { label: status, badge: 'bg-zinc-500/15 text-zinc-300 ring-zinc-500/30' }
 }
 
 // --- UID ---

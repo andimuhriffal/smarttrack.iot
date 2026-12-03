@@ -1,7 +1,26 @@
 const crypto = require('crypto');
 const { pool } = require('../config/database');
 
+// Alat dianggap online hanya jika heartbeat terakhir masih segar.
+// Firmware kirim heartbeat tiap 10 detik, jadi ambang 30 detik
+// (= 10 dtk + toleransi 20 dtk keterlambatan jaringan).
+const ONLINE_TIMEOUT_SECONDS = 30;
+
+// Tandai perangkat yang sudah lama tidak kirim heartbeat menjadi 'offline'.
+// Dipanggil sebelum membaca daftar/perangkat agar status yang dibaca web
+// selalu segar (lazy cleanup — tanpa perlu job latar belakang).
+async function markStaleDevicesOffline() {
+    const [result] = await pool.execute(
+        `UPDATE devices
+         SET device_status = 'offline'
+         WHERE device_status = 'online'
+           AND (last_seen IS NULL OR last_seen < NOW() - INTERVAL 30 SECOND)`
+    );
+    return result.affectedRows;
+}
+
 async function getAllDevices() {
+    await markStaleDevicesOffline();
     const [rows] = await pool.execute(
         `SELECT id, device_code, location, device_status, last_seen
          FROM devices ORDER BY id DESC`
@@ -10,6 +29,7 @@ async function getAllDevices() {
 }
 
 async function getDeviceById(id) {
+    await markStaleDevicesOffline();
     const [rows] = await pool.execute(
         `SELECT id, device_code, location, device_status, last_seen
          FROM devices WHERE id = ? LIMIT 1`,
@@ -73,5 +93,7 @@ module.exports = {
     createDevice,
     updateDevice,
     deleteDevice,
-    heartbeat
+    heartbeat,
+    markStaleDevicesOffline,
+    ONLINE_TIMEOUT_SECONDS
 };

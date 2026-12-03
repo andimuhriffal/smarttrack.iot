@@ -28,13 +28,13 @@ export function PermissionBadge({ permission }) {
 
 export function RoleBadge({ role }) {
   const map = {
-    admin: 'bg-teal-100 text-teal-800 ring-teal-200',
-    pemohon: 'bg-sky-100 text-sky-800 ring-sky-200',
+    admin: 'bg-teal-500/15 text-teal-300 ring-teal-500/30',
+    pemohon: 'bg-sky-500/15 text-sky-300 ring-sky-500/30',
   }
   return (
     <span
       className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${
-        map[role] || 'bg-zinc-100 text-zinc-700 ring-zinc-200'
+        map[role] || 'bg-zinc-500/15 text-zinc-300 ring-zinc-500/30'
       }`}
     >
       {role === 'admin' ? 'Admin' : 'Pemohon'}

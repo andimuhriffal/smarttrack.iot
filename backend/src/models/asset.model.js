@@ -1,4 +1,5 @@
 const { pool } = require('../config/database');
+const { normalizeRfidUid } = require('../utils/rfid');
 
 async function getAllAssets(search = '') {
     const term = String(search || '').trim();
@@ -78,7 +79,7 @@ async function createAsset({
         VALUES
             (?, ?, ?, ?, ?, ?, ?)
         `,
-        [asset_code, asset_name, category, description, rfid_uid, condition, status]
+        [asset_code, asset_name, category, description, normalizeRfidUid(rfid_uid), condition, status]
     );
 
     return getAssetById(result.insertId);
@@ -106,7 +107,7 @@ async function updateAsset(id, {
             status = ?
         WHERE id = ?
         `,
-        [asset_code, asset_name, category, description, rfid_uid, condition, status, id]
+        [asset_code, asset_name, category, description, normalizeRfidUid(rfid_uid), condition, status, id]
     );
 
     return getAssetById(id);
@@ -122,6 +123,7 @@ async function deleteAsset(id) {
 }
 
 async function linkRfid(id, rfid_uid) {
+    rfid_uid = normalizeRfidUid(rfid_uid);
     const [existing] = await pool.execute(
         'SELECT id, asset_code FROM assets WHERE rfid_uid = ? AND id != ? LIMIT 1',
         [rfid_uid, id]

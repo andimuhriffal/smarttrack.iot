@@ -113,14 +113,14 @@ export default function Reports() {
         }
       />
 
-      <div className="mb-4 flex gap-1 rounded-lg bg-slate-200 p-1 sm:w-fit">
+      <div className="mb-4 flex gap-1 rounded-lg bg-slate-800 p-1 sm:w-fit">
         {tabs.map((t) => (
           <button
             key={t.key}
             type="button"
             onClick={() => setTab(t.key)}
             className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-              tab === t.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              tab === t.key ? 'bg-slate-900 text-slate-100 shadow-sm' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             {t.label}
@@ -170,7 +170,7 @@ export default function Reports() {
       ) : error ? (
         <ErrorState message={error.message} onRetry={load} />
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="rounded-xl border border-slate-800 bg-slate-900">
           <EmptyState
             title="Tidak ada data"
             description="Tidak ada catatan yang cocok dengan filter. Ubah rentang tanggal atau hasil."
@@ -180,7 +180,7 @@ export default function Reports() {
         <>
           <TableShell>
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-400">
                 <th className="px-4 py-3 font-medium">Waktu</th>
                 <th className="px-4 py-3 font-medium">UID / Aset</th>
                 <th className="px-4 py-3 font-medium">Perangkat</th>
@@ -190,21 +190,21 @@ export default function Reports() {
             </thead>
             <tbody>
               {pageRows.map((log) => (
-                <tr key={log.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                  <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDateTime(log.scanned_at)}</td>
+                <tr key={log.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/60">
+                  <td className="whitespace-nowrap px-4 py-3 text-slate-400">{formatDateTime(log.scanned_at)}</td>
                   <td className="px-4 py-3">
-                    <p className="font-mono text-xs text-slate-900">{displayUid(log.rfid_uid)}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="font-mono text-xs text-slate-100">{displayUid(log.rfid_uid)}</p>
+                    <p className="text-xs text-slate-400">
                       {log.asset ? `${log.asset.asset_code} — ${log.asset.asset_name}` : 'Tag tidak dikenal'}
                     </p>
                   </td>
-                  <td className="px-4 py-3 text-slate-600">
+                  <td className="px-4 py-3 text-slate-400">
                     {log.device ? `${log.device.device_code} (${log.device.location})` : '-'}
                   </td>
                   <td className="px-4 py-3">
                     <ResultBadge result={log.result} />
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{log.handled ? 'Ya' : 'Belum'}</td>
+                  <td className="px-4 py-3 text-slate-400">{log.handled ? 'Ya' : 'Belum'}</td>
                 </tr>
               ))}
             </tbody>

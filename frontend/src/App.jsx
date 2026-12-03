@@ -5,7 +5,6 @@ import ProtectedRoute from './components/ProtectedRoute.jsx'
 import Login from './pages/Login.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Assets from './pages/Assets.jsx'
-import Rfid from './pages/Rfid.jsx'
 import Devices from './pages/Devices.jsx'
 import Permissions from './pages/Permissions.jsx'
 import Monitoring from './pages/Monitoring.jsx'
@@ -31,14 +30,6 @@ export default function App() {
             element={
               <ProtectedRoute roles={['admin']}>
                 <Assets />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/rfid"
-            element={
-              <ProtectedRoute roles={['admin']}>
-                <Rfid />
               </ProtectedRoute>
             }
           />

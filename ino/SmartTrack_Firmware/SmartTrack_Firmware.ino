@@ -6,19 +6,23 @@
  * ALUR MONITORING ASET:
  *  - Kartu/tag ditempel ke reader MFRC522 -> UID dibaca
  *  - UID dikirim ke backend lewat HTTP POST /api/rfid/scan
- *  - Backend memeriksa izin aset lalu mencatat hasilnya ke asset_logs
- *    (terlihat di website: halaman Monitoring + Dashboard + Laporan)
+ *  - Backend memeriksa izin aset (hanya UID yang terdaftar) lalu
+ *    mencatat hasilnya ke asset_logs (halaman Monitoring + Dashboard + Laporan)
  *  - Backend membalas {result, action} -> indikator menyala:
  *      diizinkan   -> LED hijau 2 detik (buzzer mati)
  *      ditolak     -> LED merah 2 detik + buzzer (izin tidak ada/kedaluwarsa)
- *      tak_dikenal -> LED merah 2 detik + buzzer (UID tidak terdaftar)
+ *      tidak dikenal -> DIABAIKAN: tanpa LED/buzzer dan tanpa dicatat
  *      koneksi gagal -> LED merah berkedip + buzzer pendek, UID disimpan
  *                       sementara (fail-closed, TIDAK pernah diizinkan
  *                       otomatis) lalu dikirim ulang saat WiFi pulih
- *  - Heartbeat tiap 60 detik ke POST /api/devices/heartbeat membuat
+ *  - Heartbeat tiap 10 detik ke POST /api/devices/heartbeat membuat
  *    status perangkat di website (halaman Perangkat) tetap "online"
  *    dan last_seen terbarui
  *  - Debounce 3 detik: UID yang sama dalam 3 detik diabaikan
+ *  - Indikator LED/buzzer non-blocking (pakai millis) — reader tetap
+ *    bisa membaca kartu berikutnya sementara indikator masih menyala
+ *  - RxGain penerima 38 dB (di atas default 33 dB) untuk jangkauan
+ *    sedikit lebih jauh; maksimal 48 dB justru merusak jarak (noise)
  *  - Waktu NTP (UTC) untuk field scanned_at
  *
  * WIRING (ESP32 WROOM 32D — board utama):
@@ -44,8 +48,9 @@
  *     LittleFS punya partisi untuk antrean offline.
  *  4. Upload, lalu buka Serial Monitor (115200) untuk melihat log.
  *  5. Daftarkan UID aset dulu di website (halaman Aset + RFID), dan
- *     buat izinnya (halaman Izin) — kalau tidak, semua scan hasilnya
- *     "ditolak" (tanpa_izin) atau "tak_dikenal".
+ *     buat izinnya (halaman Izin) — kalau tidak, scan aset tanpa izin
+ *     hasilnya "ditolak" (tanpa_izin). UID yang bukan aset (mis. kartu
+ *     identitas karyawan) diabaikan: tanpa alarm dan tanpa dicatat.
  *
  * PERANGKAT TERDAFTAR (backend, 2026-12-03):
  *  device_code: DEV-GATE-01 | lokasi: Gerbang Utama
@@ -74,23 +79,32 @@ MFRC522 rfid(RFID_SS_PIN, RFID_RST_PIN);
 WiFiClient client;
 
 // ======== KONFIGURASI ========
-const char* WIFI_SSID      = "rogphone";      // <-- ISI: nama WiFi (sama dengan laptop)
-const char* WIFI_PASSWORD  = "cyb3r4rt";  // <-- ISI: password WiFi
+const char* WIFI_SSID      = "Di Kaja Razaki";      // <-- ISI: nama WiFi (sama dengan laptop)
+const char* WIFI_PASSWORD  = "athar2014";  // <-- ISI: password WiFi
 // Alamat backend: IP WiFi laptop + port 5000 + /api
-// (port 5000 sesuai backend; IP 10.115.232.35 adalah IP WiFi laptop
+// (port 5000 sesuai backend; IP 192.168.1.36 adalah IP WiFi laptop
 //  saat firmware ini dibuat — ubah kalau IP laptop berubah)
-const char* BACKEND_URL    = "http://10.115.232.35:5000/api";
+const char* BACKEND_URL    = "http://192.168.1.36:5000/api";
 const char* DEVICE_CODE    = "DEV-GATE-01";   // sudah terdaftar di backend
 const char* DEVICE_API_KEY = "4e31ea6d59f1189e99e50637d133ceea6588c71c282b9dc5"; // kunci perangkat (rahasia — jangan disebar)
 
 const unsigned long DEBOUNCE_MS   = 3000;    // UID sama dalam 3 detik diabaikan
-const unsigned long HEARTBEAT_MS  = 60000;   // lapor hidup tiap 60 detik
+const unsigned long HEARTBEAT_MS  = 10000;   // lapor hidup tiap 10 detik (realtime)
 const unsigned long RECONNECT_MS  = 10000;   // coba sambung WiFi tiap 10 detik
 const char*         QUEUE_FILE    = "/queue.txt"; // antrean UID saat offline
 
 // ======== VARIABEL GLOBAL ========
 String lastUid = "";
 unsigned long lastScanMs      = 0;
+
+// State indikator non-blocking — LED/buzzer dimatikan oleh updateIndicators()
+// di loop(), bukan dengan delay(), supaya reader tetap bisa membaca kartu
+// berikutnya sementara indikator masih menyala (penting untuk orang berjalan).
+unsigned long indicatorStart = 0;    // millis() saat indikator dinyalakan
+unsigned long indicatorDuration = 0; // berapa lama LED menyala (ms); 0 = mati
+int buzzerBeepsLeft = 0;             // jumlah bip buzzer yang tersisa
+unsigned long buzzerNextToggle = 0;  // millis() untuk toggle buzzer berikutnya
+bool buzzerOn = false;               // status buzzer saat ini
 unsigned long lastHeartbeatMs = 0;
 unsigned long lastReconnectMs = 0;
 bool timeSynced = false;
@@ -122,6 +136,16 @@ void setup() {
 
   // Inisialisasi modul RFID
   rfid.PCD_Init();
+  // Penguatan penerima (RxGain) 38 dB — satu tingkat di atas default
+  // chip (33 dB), supaya jarak baca sedikit lebih jauh. PENTING:
+  // PCD_SetAntennaGain mengharapkan nilai enum yang SUDAH digeser
+  // (RxGain_38dB = 0x05<<4). Memanggilnya dengan angka mentah 0x07
+  // justru mengeset gain ke 18 dB (MINIMUM) — itulah kenapa kartu
+  // sempat harus ditempel untuk terbaca. Jangan pakai 0x07 mentah,
+  // dan jangan pakai RxGain_max (48 dB) karena noise-nya merusak jarak.
+  // Kalau masih kurang jauh coba RxGain_43dB; kalau memburuk kembali
+  // ke RxGain_33dB (default).
+  rfid.PCD_SetAntennaGain(rfid.RxGain_38dB);
   delay(100);
 
   Serial.println("[INFO] SPI Initialized");
@@ -164,6 +188,10 @@ void setup() {
 // ======== LOOP UTAMA ========
 void loop() {
   unsigned long now = millis();
+
+  // Matikan LED/buzzer yang waktunya habis + jalankan pola bip.
+  // Dipanggil di awal supaya tetap jalan walau loop() return lebih awal.
+  updateIndicators();
 
   // 1. Jaga koneksi WiFi — coba sambung ulang tiap 10 detik kalau putus
   if (WiFi.status() != WL_CONNECTED) {
@@ -318,9 +346,10 @@ String uidToString() {
 //     "scanned_at": "2026-12-01T10:00:00Z" }
 // dan header X-Device-Key.
 // Mengembalikan true kalau backend merespons HTTP 200 dengan hasil
-// validasi (termasuk "ditolak" dan "tak_dikenal" — keduanya sudah
-// tercatat di log backend); false kalau koneksi gagal / HTTP error /
-// respons tak dikenal (UID lalu masuk antrean offline).
+// validasi. "diizinkan"/"ditolak" tercatat di log backend,
+// sedangkan "tidak dikenal" tidak dicatat (diabaikan). False
+// kalau koneksi gagal / HTTP error / respons tak dikenal
+// (UID lalu masuk antrean offline).
 bool sendScan(String uid, String scannedAt, bool fromQueue) {
   StaticJsonDocument<256> req;
   req["device_code"] = DEVICE_CODE;
@@ -363,7 +392,8 @@ bool sendScan(String uid, String scannedAt, bool fromQueue) {
 // Baca hasil validasi dari backend dan nyalakan indikator.
 // Respons diizinkan:  {"result":"diizinkan", "action":{"led":"hijau","buzzer":"off"}}
 // Respons ditolak:    {"result":"ditolak",   "action":{"led":"merah","buzzer":"on"}}
-// Respons tak dikenal:{"result":"tak_dikenal","asset":null, ...}
+// Respons tak dikenal:{"result":"tidak dikenal", "action":{"led":"off","buzzer":"off"}}
+//                     (diabaikan: tanpa LED/buzzer dan tanpa dicatat)
 bool handleScanResult(String payload) {
   StaticJsonDocument<512> res;
   DeserializationError err = deserializeJson(res, payload);
@@ -387,14 +417,20 @@ bool handleScanResult(String payload) {
   }
 
   // Indikator mengikuti field action dari backend; kalau tidak ada,
-  // jatuh kembali ke pemetaan dari result.
+  // jatuh kembali ke pemetaan dari result. UID tak dikenal (led
+  // "off") DIABAIKAN: tanpa LED dan tanpa buzzer, supaya kartu
+  // identitas karyawan yang lewat tidak memicu alarm terus-menerus.
   String led = res["action"]["led"] | "";
   if (led == "hijau") {
     indicateDiizinkan();
   } else if (led == "merah") {
     indicateDitolak();
+  } else if (led == "off") {
+    indicateAbaikan();
   } else if (String(result) == "diizinkan") {
     indicateDiizinkan();
+  } else if (String(result) == "tidak dikenal" || String(result) == "tak_dikenal") {
+    indicateAbaikan();
   } else {
     indicateDitolak();
   }
@@ -484,22 +520,72 @@ void beep(int times, int ms) {
   }
 }
 
-// Diizinkan: LED hijau menyala 2 detik, buzzer mati.
+// Diizinkan: LED hijau menyala 2 detik, buzzer mati. Non-blocking:
+// LED dimatikan oleh updateIndicators() di loop(), jadi reader langsung
+// siap membaca kartu berikutnya (penting untuk orang yang berjalan).
 void indicateDiizinkan() {
   digitalWrite(LED_MERAH, LOW);
   digitalWrite(BUZZER_PIN, LOW);
+  buzzerOn = false;
+  buzzerBeepsLeft = 0;
   digitalWrite(LED_HIJAU, HIGH);
-  delay(2000);
-  digitalWrite(LED_HIJAU, LOW);
+  indicatorStart = millis();
+  indicatorDuration = 2000;
 }
 
-// Ditolak / tak dikenal: LED merah menyala 2 detik + buzzer 2 kali.
+// Ditolak (aset tanpa izin / izin kedaluwarsa): LED merah 2 detik +
+// buzzer 2x bip pendek. Non-blocking: pola bip dijalankan
+// updateIndicators() di loop().
 void indicateDitolak() {
   digitalWrite(LED_HIJAU, LOW);
+  digitalWrite(BUZZER_PIN, LOW);
   digitalWrite(LED_MERAH, HIGH);
-  beep(2, 150);
-  delay(2000);
+  indicatorStart = millis();
+  indicatorDuration = 2000;
+  buzzerBeepsLeft = 2;
+  buzzerOn = false;
+  buzzerNextToggle = millis();  // bip pertama segera
+}
+
+// UID tak dikenal: DIABAIKAN — semua indikator mati, tanpa bunyi.
+// (Dipanggil saat backend membalas led "off" / result "tidak dikenal".)
+// Juga membersihkan state indikator sebelumnya.
+void indicateAbaikan() {
+  digitalWrite(LED_HIJAU, LOW);
   digitalWrite(LED_MERAH, LOW);
+  digitalWrite(BUZZER_PIN, LOW);
+  indicatorDuration = 0;
+  buzzerBeepsLeft = 0;
+  buzzerOn = false;
+}
+
+// Dipanggil setiap putaran loop(): mematikan LED setelah durasinya habis
+// dan menjalankan pola bip buzzer tanpa delay(). Pakai selisih millis()
+// supaya tahan overflow (setelah ~49 hari menyala terus).
+void updateIndicators() {
+  unsigned long now = millis();
+  if (indicatorDuration != 0 && (now - indicatorStart >= indicatorDuration)) {
+    digitalWrite(LED_HIJAU, LOW);
+    digitalWrite(LED_MERAH, LOW);
+    indicatorDuration = 0;
+  }
+  if (buzzerBeepsLeft > 0) {
+    if ((long)(now - buzzerNextToggle) >= 0) {
+      if (buzzerOn) {
+        digitalWrite(BUZZER_PIN, LOW);
+        buzzerOn = false;
+        buzzerBeepsLeft--;
+        buzzerNextToggle = now + 150;
+      } else {
+        digitalWrite(BUZZER_PIN, HIGH);
+        buzzerOn = true;
+        buzzerNextToggle = now + 150;
+      }
+    }
+  } else if (buzzerOn) {
+    digitalWrite(BUZZER_PIN, LOW);
+    buzzerOn = false;
+  }
 }
 
 // Gangguan (koneksi gagal — fail-closed): LED merah berkedip 3x cepat

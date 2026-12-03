@@ -26,7 +26,7 @@ export default function Monitoring() {
         title="Monitoring"
         description="Feed kejadian pemindaian di semua pintu. Diperbarui otomatis tiap 5 detik."
         actions={
-          <span className="flex items-center gap-2 text-xs text-slate-500">
+          <span className="flex items-center gap-2 text-xs text-slate-400">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
@@ -67,7 +67,7 @@ export default function Monitoring() {
       ) : error && !data ? (
         <ErrorState message={error.message} onRetry={refresh} />
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="rounded-xl border border-slate-800 bg-slate-900">
           <EmptyState
             title="Tidak ada kejadian"
             description="Belum ada data pemindaian yang cocok dengan filter."
@@ -76,7 +76,7 @@ export default function Monitoring() {
       ) : (
         <TableShell>
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-400">
               <th className="px-4 py-3 font-medium">Waktu</th>
               <th className="px-4 py-3 font-medium">UID / Aset</th>
               <th className="px-4 py-3 font-medium">Perangkat</th>
@@ -86,21 +86,21 @@ export default function Monitoring() {
           </thead>
           <tbody>
             {rows.map((log) => (
-              <tr key={log.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDateTime(log.scanned_at)}</td>
+              <tr key={log.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/60">
+                <td className="whitespace-nowrap px-4 py-3 text-slate-400">{formatDateTime(log.scanned_at)}</td>
                 <td className="px-4 py-3">
-                  <p className="font-mono text-xs text-slate-900">{displayUid(log.rfid_uid)}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="font-mono text-xs text-slate-100">{displayUid(log.rfid_uid)}</p>
+                  <p className="text-xs text-slate-400">
                     {log.asset ? `${log.asset.asset_code} — ${log.asset.asset_name}` : 'Tag tidak dikenal'}
                   </p>
                 </td>
-                <td className="px-4 py-3 text-slate-600">
+                <td className="px-4 py-3 text-slate-400">
                   {log.device ? `${log.device.device_code} (${log.device.location})` : '-'}
                 </td>
                 <td className="px-4 py-3">
                   <ResultBadge result={log.result} />
                 </td>
-                <td className="px-4 py-3 text-xs text-slate-500">
+                <td className="px-4 py-3 text-xs text-slate-400">
                   {log.result === 'ditolak'
                     ? log.reason === 'izin_kedaluwarsa'
                       ? 'Izin sudah kedaluwarsa'

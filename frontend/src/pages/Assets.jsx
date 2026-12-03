@@ -1,8 +1,8 @@
 /* eslint-disable react-hooks/set-state-in-effect -- fetch data saat mount / saat filter berubah adalah pola standar aplikasi ini; efek hanya memanggil fungsi async */
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link2, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link2, Nfc, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { assetsService } from '../services/index.js'
+import { assetsService, rfidService } from '../services/index.js'
 import { apiErrorMessage } from '../services/api.js'
 import { displayUid } from '../lib/status.js'
 import PageHeader from '../components/ui/PageHeader.jsx'
@@ -34,6 +34,13 @@ export default function Assets() {
   const [form, setForm] = useState(emptyForm)
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
+
+  // Scan kartu (isi UID dari reader)
+  const [scanning, setScanning] = useState(false)
+  const [scanMsg, setScanMsg] = useState('')
+  const scanTimerRef = useRef(null)
+  const scanSeenRef = useRef('')
+  const scanStopAtRef = useRef(0)
 
   const [linkOpen, setLinkOpen] = useState(false)
   const [linkTarget, setLinkTarget] = useState(null)
@@ -92,6 +99,63 @@ export default function Assets() {
     setFormOpen(true)
   }
 
+  const stopScan = () => {
+    if (scanTimerRef.current) {
+      clearInterval(scanTimerRef.current)
+      scanTimerRef.current = null
+    }
+    setScanning(false)
+  }
+
+  const closeForm = () => {
+    stopScan()
+    setFormOpen(false)
+  }
+
+  // Mulai sesi scan 60 detik, lalu polling UID terakhir tiap 1 detik.
+  // UID baru langsung terisi ke form; kartu yang sudah terdaftar ditolak
+  // dengan pesan (sesi tetap berjalan supaya bisa coba kartu lain).
+  const startScan = async () => {
+    setScanMsg('')
+    try {
+      await rfidService.startScanSession()
+    } catch (err) {
+      setScanMsg(apiErrorMessage(err, 'Gagal memulai sesi scan kartu.'))
+      return
+    }
+    scanSeenRef.current = ''
+    scanStopAtRef.current = Date.now() + 60000
+    setScanning(true)
+    scanTimerRef.current = setInterval(async () => {
+      if (Date.now() > scanStopAtRef.current) {
+        stopScan()
+        setScanMsg('Waktu scan habis (60 detik). Tekan "Scan Kartu" untuk mencoba lagi.')
+        return
+      }
+      try {
+        const latest = await rfidService.getLatestScan()
+        if (!latest?.rfid_uid || latest.rfid_uid === scanSeenRef.current) return
+        scanSeenRef.current = latest.rfid_uid
+        if (latest.isNew) {
+          setForm((f) => ({ ...f, rfid_uid: displayUid(latest.rfid_uid) }))
+          toast.success('Kartu terbaca, UID sudah terisi.')
+          stopScan()
+        } else {
+          toast.error('Kartu sudah terdaftar di aset lain. Coba kartu lain.')
+        }
+      } catch {
+        // Abaikan galat polling sesaat; interval berikutnya mencoba lagi.
+      }
+    }, 1000)
+  }
+
+  // Bersihkan interval kalau komponen dilepas saat sedang scan.
+  useEffect(() => {
+    return () => {
+      if (scanTimerRef.current) clearInterval(scanTimerRef.current)
+    }
+  }, [])
+
   const submitForm = async (e) => {
     e.preventDefault()
     setFormError('')
@@ -111,6 +175,7 @@ export default function Assets() {
         await assetsService.createAsset(payload)
         toast.success('Aset berhasil ditambahkan.')
       }
+      stopScan()
       setFormOpen(false)
       load(debouncedSearch)
     } catch (err) {
@@ -165,7 +230,7 @@ export default function Assets() {
         }
       />
 
-      <div className="mb-4 flex max-w-sm items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/20">
+      <div className="mb-4 flex max-w-sm items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 focus-within:border-teal-400 focus-within:ring-2 focus-within:ring-teal-400/30">
         <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
         <input
           type="search"
@@ -182,7 +247,7 @@ export default function Assets() {
       ) : error ? (
         <ErrorState message={error.message} onRetry={() => load(debouncedSearch)} />
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="rounded-xl border border-slate-800 bg-slate-900">
           <EmptyState
             title="Tidak ada aset"
             description={search ? 'Tidak ada aset yang cocok dengan pencarian.' : 'Belum ada aset. Tambahkan aset pertama untuk mulai.'}
@@ -193,7 +258,7 @@ export default function Assets() {
         <>
           <TableShell>
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-400">
                 <th className="px-4 py-3 font-medium">Kode</th>
                 <th className="px-4 py-3 font-medium">Nama Aset</th>
                 <th className="px-4 py-3 font-medium">Kategori</th>
@@ -204,23 +269,23 @@ export default function Assets() {
             </thead>
             <tbody>
               {pageRows.map((asset) => (
-                <tr key={asset.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                  <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">{asset.asset_code}</td>
-                  <td className="px-4 py-3 text-slate-700">{asset.asset_name}</td>
-                  <td className="px-4 py-3 text-slate-600">{asset.category}</td>
+                <tr key={asset.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/60">
+                  <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-100">{asset.asset_code}</td>
+                  <td className="px-4 py-3 text-slate-300">{asset.asset_name}</td>
+                  <td className="px-4 py-3 text-slate-400">{asset.category}</td>
                   <td className="px-4 py-3">
                     {asset.rfid_uid ? (
-                      <span className="font-mono text-xs text-slate-900">{displayUid(asset.rfid_uid)}</span>
+                      <span className="font-mono text-xs text-slate-100">{displayUid(asset.rfid_uid)}</span>
                     ) : (
-                      <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600">Belum ditautkan</span>
+                      <span className="rounded-full bg-zinc-500/15 px-2 py-0.5 text-xs text-zinc-300">Belum ditautkan</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                         asset.status === 'tersedia'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-zinc-200 text-zinc-600'
+                          ? 'bg-emerald-500/15 text-emerald-300'
+                          : 'bg-zinc-500/20 text-zinc-300'
                       }`}
                     >
                       {ASSET_STATUS_LABELS[asset.status] || asset.status}
@@ -235,7 +300,7 @@ export default function Assets() {
                         <Link2 className="h-4 w-4" />
                       </Button>
                       <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(asset)} title="Hapus aset">
-                        <Trash2 className="h-4 w-4 text-red-600" />
+                        <Trash2 className="h-4 w-4 text-red-400" />
                       </Button>
                     </div>
                   </td>
@@ -248,7 +313,7 @@ export default function Assets() {
       )}
 
       {/* Modal tambah / ubah aset */}
-      <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'Ubah Aset' : 'Tambah Aset'}>
+      <Modal open={formOpen} onClose={closeForm} title={editing ? 'Ubah Aset' : 'Tambah Aset'}>
         <form onSubmit={submitForm} className="space-y-4">
           <Field label="Kode Aset" htmlFor="asset_code">
             <TextInput
@@ -287,24 +352,47 @@ export default function Assets() {
             </Field>
           </div>
           <Field
-            label="UID RFID (opsional)"
+            label="UID RFID"
             htmlFor="rfid_uid"
-            hint="Format heksadesimal, mis. 04:A3:2B:1C. Satu UID hanya untuk satu aset."
+            hint="Format heksadesimal, mis. 04:A3:2B:1C. Satu UID hanya untuk satu aset. Atau tekan Scan Kartu lalu tempelkan kartu ke reader."
           >
-            <TextInput
-              id="rfid_uid"
-              value={form.rfid_uid}
-              onChange={(e) => setForm({ ...form, rfid_uid: e.target.value })}
-              placeholder="04:A3:2B:1C"
-            />
+            <div className="flex items-center gap-2">
+              <TextInput
+                id="rfid_uid"
+                value={form.rfid_uid}
+                onChange={(e) => setForm({ ...form, rfid_uid: e.target.value })}
+                placeholder="04:A3:2B:1C"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={scanning ? stopScan : startScan}
+                disabled={saving}
+                title={scanning ? 'Batalkan scan kartu' : 'Tempelkan kartu ke reader untuk mengisi UID'}
+              >
+                <Nfc className="h-4 w-4" />
+                {scanning ? 'Batal' : 'Scan Kartu'}
+              </Button>
+            </div>
+            {scanning && (
+              <p className="mt-2 flex items-center gap-2 text-xs text-teal-300">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-teal-400" />
+                </span>
+                Menunggu kartu... tempelkan kartu ke reader.
+              </p>
+            )}
+            {scanMsg && !scanning && <p className="mt-1 text-xs text-slate-400">{scanMsg}</p>}
           </Field>
           {formError && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+            <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-300">
               {formError}
             </p>
           )}
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setFormOpen(false)}>
+            <Button variant="secondary" onClick={closeForm}>
               Batal
             </Button>
             <Button type="submit" disabled={saving}>
@@ -317,8 +405,8 @@ export default function Assets() {
       {/* Modal tautkan UID */}
       <Modal open={linkOpen} onClose={() => setLinkOpen(false)} title="Tautkan UID RFID">
         <form onSubmit={submitLink} className="space-y-4">
-          <p className="text-sm text-slate-600">
-            Tautkan UID ke aset <strong className="text-slate-900">{linkTarget?.asset_code}</strong> —{' '}
+          <p className="text-sm text-slate-400">
+            Tautkan UID ke aset <strong className="text-slate-100">{linkTarget?.asset_code}</strong> —{' '}
             {linkTarget?.asset_name}. UID lama (jika ada) akan diganti.
           </p>
           <Field label="UID RFID" htmlFor="link_uid" hint="Format heksadesimal, mis. 04:A3:2B:1C.">
@@ -331,7 +419,7 @@ export default function Assets() {
             />
           </Field>
           {linkError && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+            <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-300">
               {linkError}
             </p>
           )}
