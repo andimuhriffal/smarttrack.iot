@@ -1,61 +1,3 @@
-/*
- * ============================================================================
- * SmartTrack — Firmware RFID Gate (terintegrasi website + backend)
- * ESP32 WROOM 32D + MFRC522 + LED Hijau/Merah + Buzzer Alert
- * ============================================================================
- * ALUR MONITORING ASET:
- *  - Kartu/tag ditempel ke reader MFRC522 -> UID dibaca
- *  - UID dikirim ke backend lewat HTTP POST /api/rfid/scan
- *  - Backend memeriksa izin aset (hanya UID yang terdaftar) lalu
- *    mencatat hasilnya ke asset_logs (halaman Monitoring + Dashboard + Laporan)
- *  - Backend membalas {result, action} -> indikator menyala:
- *      diizinkan   -> LED hijau 2 detik (buzzer mati)
- *      ditolak     -> LED merah 2 detik + buzzer (izin tidak ada/kedaluwarsa)
- *      tidak dikenal -> DIABAIKAN: tanpa LED/buzzer dan tanpa dicatat
- *      koneksi gagal -> LED merah berkedip + buzzer pendek, UID disimpan
- *                       sementara (fail-closed, TIDAK pernah diizinkan
- *                       otomatis) lalu dikirim ulang saat WiFi pulih
- *  - Heartbeat tiap 10 detik ke POST /api/devices/heartbeat membuat
- *    status perangkat di website (halaman Perangkat) tetap "online"
- *    dan last_seen terbarui
- *  - Debounce 3 detik: UID yang sama dalam 3 detik diabaikan
- *  - Indikator LED/buzzer non-blocking (pakai millis) — reader tetap
- *    bisa membaca kartu berikutnya sementara indikator masih menyala
- *  - RxGain penerima 38 dB (di atas default 33 dB) untuk jangkauan
- *    sedikit lebih jauh; maksimal 48 dB justru merusak jarak (noise)
- *  - Waktu NTP (UTC) untuk field scanned_at
- *
- * WIRING (ESP32 WROOM 32D — board utama):
- *  MFRC522 3.3V -> 3V3 | GND -> GND | SDA(SS) -> GPIO5 | SCK -> GPIO18
- *  MOSI -> GPIO23 | MISO -> GPIO19 | RST -> GPIO22 | IRQ tidak dipakai
- *  LED Hijau -> GPIO25 | LED Merah -> GPIO26 | Buzzer -> GPIO27
- *  MFRC522 HANYA 3,3 V — jangan hubungkan ke 5 V / VIN.
- *  SPI memakai VSPI bawaan (SCK 18, MISO 19, MOSI 23).
- *
- * LIBRARY YANG HARUS DIINSTAL (Arduino IDE > Tools > Manage Libraries):
- *  1. "MFRC522" oleh GithubCommunity
- *  2. "ArduinoJson" oleh Benoit Blanchon — pilih versi 6.x
- *
- * CARA PAKAI:
- *  1. Isi WIFI_SSID dan WIFI_PASSWORD di bawah (WiFi yang sama dengan laptop).
- *  2. BACKEND_URL, DEVICE_CODE dan DEVICE_API_KEY sudah terisi sesuai
- *     backend yang berjalan di laptop (IP WiFi laptop saat ini).
- *     PERHATIAN: IP WiFi laptop bisa berubah kalau laptop tersambung
- *     ulang (DHCP). Kalau scan gagal tersambung, cek IP baru laptop
- *     dengan perintah ipconfig, lalu ubah BACKEND_URL.
- *  3. Pilih board di Tools > Board: "ESP32 Dev Module", dan
- *     Partition Scheme: "Default 4MB with spiffs" (bawaan) supaya
- *     LittleFS punya partisi untuk antrean offline.
- *  4. Upload, lalu buka Serial Monitor (115200) untuk melihat log.
- *  5. Daftarkan UID aset dulu di website (halaman Aset + RFID), dan
- *     buat izinnya (halaman Izin) — kalau tidak, scan aset tanpa izin
- *     hasilnya "ditolak" (tanpa_izin). UID yang bukan aset (mis. kartu
- *     identitas karyawan) diabaikan: tanpa alarm dan tanpa dicatat.
- *
- * PERANGKAT TERDAFTAR (backend, 2026-12-03):
- *  device_code: DEV-GATE-01 | lokasi: Gerbang Utama
- * ============================================================================
- */
 
 #include <WiFi.h>
 #include <HTTPClient.h>
@@ -79,12 +21,9 @@ MFRC522 rfid(RFID_SS_PIN, RFID_RST_PIN);
 WiFiClient client;
 
 // ======== KONFIGURASI ========
-const char* WIFI_SSID      = "Di Kaja Razaki";      // <-- ISI: nama WiFi (sama dengan laptop)
-const char* WIFI_PASSWORD  = "athar2014";  // <-- ISI: password WiFi
-// Alamat backend: IP WiFi laptop + port 5000 + /api
-// (port 5000 sesuai backend; IP 192.168.1.36 adalah IP WiFi laptop
-//  saat firmware ini dibuat — ubah kalau IP laptop berubah)
-const char* BACKEND_URL    = "http://192.168.1.36:5000/api";
+const char* WIFI_SSID      = "rogphone";      // <-- ISI: nama WiFi (sama dengan laptop)
+const char* WIFI_PASSWORD  = "cyb3r4rt";  // <-- ISI: password WiFi
+const char* BACKEND_URL    = "http://10.115.232.35:5000/api";
 const char* DEVICE_CODE    = "DEV-GATE-01";   // sudah terdaftar di backend
 const char* DEVICE_API_KEY = "4e31ea6d59f1189e99e50637d133ceea6588c71c282b9dc5"; // kunci perangkat (rahasia — jangan disebar)
 
@@ -96,10 +35,6 @@ const char*         QUEUE_FILE    = "/queue.txt"; // antrean UID saat offline
 // ======== VARIABEL GLOBAL ========
 String lastUid = "";
 unsigned long lastScanMs      = 0;
-
-// State indikator non-blocking — LED/buzzer dimatikan oleh updateIndicators()
-// di loop(), bukan dengan delay(), supaya reader tetap bisa membaca kartu
-// berikutnya sementara indikator masih menyala (penting untuk orang berjalan).
 unsigned long indicatorStart = 0;    // millis() saat indikator dinyalakan
 unsigned long indicatorDuration = 0; // berapa lama LED menyala (ms); 0 = mati
 int buzzerBeepsLeft = 0;             // jumlah bip buzzer yang tersisa

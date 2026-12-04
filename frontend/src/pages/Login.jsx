@@ -81,7 +81,7 @@ export default function Login() {
             </div>
           </div>
 
-          <p className="text-xs text-slate-500">ESP32 · MFRC522 · Express · MySQL</p>
+          <p className="text-xs text-slate-500"></p>
         </section>
 
         {/* Panel kanan: form masuk */}
