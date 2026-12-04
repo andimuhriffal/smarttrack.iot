@@ -1,4 +1,3 @@
-
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <LittleFS.h>
@@ -21,8 +20,11 @@ MFRC522 rfid(RFID_SS_PIN, RFID_RST_PIN);
 WiFiClient client;
 
 // ======== KONFIGURASI ========
-const char* WIFI_SSID      = "rogphone";      // <-- ISI: nama WiFi (sama dengan laptop)
-const char* WIFI_PASSWORD  = "cyb3r4rt";  // <-- ISI: password WiFi
+const char* WIFI_SSID      = "Di Kaja Razaki";      // <-- ISI: nama WiFi (sama dengan laptop)
+const char* WIFI_PASSWORD  = "athar2014";  // <-- ISI: password WiFi
+// Alamat backend: IP WiFi laptop + port 5000 + /api
+// (port 5000 sesuai backend; IP 192.168.1.36 adalah IP WiFi laptop
+//  saat firmware ini dibuat — ubah kalau IP laptop berubah)
 const char* BACKEND_URL    = "http://10.115.232.35:5000/api";
 const char* DEVICE_CODE    = "DEV-GATE-01";   // sudah terdaftar di backend
 const char* DEVICE_API_KEY = "4e31ea6d59f1189e99e50637d133ceea6588c71c282b9dc5"; // kunci perangkat (rahasia — jangan disebar)

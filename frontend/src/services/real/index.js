@@ -7,6 +7,7 @@ import * as logs from './logs.js'
 import * as dashboard from './dashboard.js'
 import * as reports from './reports.js'
 import * as rfid from './rfid.js'
+import * as users from './users.js'
 
 export const authService = { login: auth.login, logout: auth.logout }
 export const assetsService = {
@@ -36,4 +37,9 @@ export const reportsService = {
 export const rfidService = {
   startScanSession: rfid.startScanSession,
   getLatestScan: rfid.getLatestScan,
+}
+export const usersService = {
+  listUsers: users.listUsers,
+  createUser: users.createUser,
+  deleteUser: users.deleteUser,
 }

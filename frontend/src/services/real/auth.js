@@ -3,9 +3,9 @@
 import { api } from '../api.js'
 
 // POST /auth/login
-// Respons diasumsikan: { token: "<JWT>", user: { id, name, email, role } }
-export async function login({ email, password }) {
-  const { data } = await api.post('/auth/login', { email, password })
+// Respons diasumsikan: { token: "<JWT>", user: { id, name, username, email, role } }
+export async function login({ username, password }) {
+  const { data } = await api.post('/auth/login', { username, password })
   return { token: data.token, user: data.user }
 }
 

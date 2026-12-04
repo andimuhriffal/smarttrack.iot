@@ -29,11 +29,13 @@ async function initSchema() {
         CREATE TABLE IF NOT EXISTS users (
             id INT AUTO_INCREMENT PRIMARY KEY,
             name VARCHAR(100) NOT NULL,
-            email VARCHAR(150) NOT NULL UNIQUE,
+            username VARCHAR(50) NOT NULL,
+            email VARCHAR(150) NULL UNIQUE,
             password VARCHAR(255) NOT NULL,
             role ENUM('admin', 'user') NOT NULL DEFAULT 'user',
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE KEY uk_users_username (username)
         )
     `);
     await pool.execute(`
@@ -178,6 +180,79 @@ async function initSchema() {
         await pool.execute(
             'ALTER TABLE asset_permissions ADD COLUMN reject_reason TEXT NULL'
         );
+    }
+
+    // --- Migrasi login username (2026-12-04) ---
+    // Login beralih dari email ke username. Email jadi opsional.
+    if (!(await hasColumn('users', 'username'))) {
+        await pool.execute(
+            'ALTER TABLE users ADD COLUMN username VARCHAR(50) NULL AFTER name'
+        );
+    }
+    // Email boleh kosong (user baru dari admin tidak wajib punya email).
+    {
+        const [col] = await pool.execute(
+            `SELECT IS_NULLABLE AS nullable FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'
+             AND COLUMN_NAME = 'email' LIMIT 1`
+        );
+        if (col[0] && col[0].nullable === 'NO') {
+            await pool.execute(
+                'ALTER TABLE users MODIFY COLUMN email VARCHAR(150) NULL'
+            );
+        }
+    }
+    // Isi username dari prefix email (admin@yahoo.com -> admin).
+    // Kalau bentrok, tambah id di belakang.
+    {
+        const [rows] = await pool.execute(
+            'SELECT id, email FROM users WHERE username IS NULL'
+        );
+        if (rows.length > 0) {
+            const [takenRows] = await pool.execute(
+                'SELECT username FROM users WHERE username IS NOT NULL'
+            );
+            const taken = new Set(takenRows.map((r) => r.username));
+            for (const u of rows) {
+                let base = (u.email || '').split('@')[0]
+                    .toLowerCase().replace(/[^a-z0-9._-]/g, '');
+                if (!base) base = `user${u.id}`;
+                let candidate = base;
+                if (taken.has(candidate)) candidate = `${base}${u.id}`;
+                let n = 1;
+                while (taken.has(candidate)) {
+                    candidate = `${base}${u.id}_${n}`;
+                    n += 1;
+                }
+                taken.add(candidate);
+                await pool.execute(
+                    'UPDATE users SET username = ? WHERE id = ?', [candidate, u.id]
+                );
+            }
+        }
+    }
+    // Username jadi NOT NULL + UNIQUE.
+    {
+        const [col] = await pool.execute(
+            `SELECT IS_NULLABLE AS nullable FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'
+             AND COLUMN_NAME = 'username' LIMIT 1`
+        );
+        if (col[0] && col[0].nullable === 'YES') {
+            await pool.execute(
+                'ALTER TABLE users MODIFY COLUMN username VARCHAR(50) NOT NULL'
+            );
+        }
+        const [idx] = await pool.execute(
+            `SELECT 1 FROM information_schema.STATISTICS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'
+             AND COLUMN_NAME = 'username' AND NON_UNIQUE = 0 LIMIT 1`
+        );
+        if (idx.length === 0) {
+            await pool.execute(
+                'ALTER TABLE users ADD UNIQUE KEY uk_users_username (username)'
+            );
+        }
     }
 }
 

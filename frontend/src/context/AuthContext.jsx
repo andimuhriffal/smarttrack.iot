@@ -31,8 +31,8 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => readStoredUser()?.token || null)
   const [ready] = useState(true)
 
-  const login = useCallback(async (email, password) => {
-    const { token: t, user: u } = await authService.login({ email, password })
+  const login = useCallback(async (username, password) => {
+    const { token: t, user: u } = await authService.login({ username, password })
     localStorage.setItem(TOKEN_KEY, t)
     localStorage.setItem(USER_KEY, JSON.stringify(u))
     setToken(t)

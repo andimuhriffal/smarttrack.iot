@@ -5,34 +5,44 @@ const env = require('../config/env');
 
 async function register(req, res) {
     try {
-        const { name, email, password } = req.body || {};
+        const { name, username, email, password } = req.body || {};
 
         if (
             typeof name !== 'string' ||
-            typeof email !== 'string' ||
+            typeof username !== 'string' ||
             typeof password !== 'string' ||
             !name.trim() ||
-            !email.trim() ||
+            !username.trim() ||
             !password
         ) {
             return res.status(400).json({
                 success: false,
-                message: 'Nama, email, dan password wajib diisi'
+                message: 'Nama, username, dan password wajib diisi'
             });
         }
 
-        const existingUser = await userModel.findUserByEmail(email);
+        const existingUser = await userModel.findUserByUsername(username.trim());
 
         if (existingUser) {
             return res.status(409).json({
                 success: false,
-                message: 'Email sudah terdaftar'
+                message: 'Username sudah terdaftar'
             });
+        }
+        if (email && typeof email === 'string' && email.trim()) {
+            const emailTaken = await userModel.findUserByEmail(email.trim());
+            if (emailTaken) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'Email sudah terdaftar'
+                });
+            }
         }
 
         const user = await userModel.createUser({
-            name,
-            email,
+            name: name.trim(),
+            username: username.trim(),
+            email: email && typeof email === 'string' ? email.trim() || null : null,
             password,
             role: 'user'
         });
@@ -59,26 +69,26 @@ async function register(req, res) {
 
 async function login(req, res) {
     try {
-        const { email, password } = req.body || {};
+        const { username, password } = req.body || {};
 
         if (
-            typeof email !== 'string' ||
+            typeof username !== 'string' ||
             typeof password !== 'string' ||
-            !email.trim() ||
+            !username.trim() ||
             !password
         ) {
             return res.status(400).json({
                 success: false,
-                message: 'Email dan password wajib diisi'
+                message: 'Username dan password wajib diisi'
             });
         }
 
-        const user = await authService.login(email, password);
+        const user = await authService.login(username.trim(), password);
 
         if (!user) {
             return res.status(401).json({
                 success: false,
-                message: 'Email atau password salah'
+                message: 'Username atau password salah'
             });
         }
 
@@ -108,11 +118,11 @@ async function login(req, res) {
 }
 
 function getCurrentUser(req, res) {
-    const { id, name, email, role } = req.user;
+    const { id, name, username, email, role } = req.user;
 
     return res.status(200).json({
         success: true,
-        data: { id, name, email, role: role === 'user' ? 'pemohon' : role }
+        data: { id, name, username, email, role: role === 'user' ? 'pemohon' : role }
     });
 }
 

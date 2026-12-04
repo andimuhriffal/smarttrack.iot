@@ -51,29 +51,39 @@ async function getUserById(req, res) {
 
 async function createUser(req, res) {
     try {
-        const { name, email, password, role } = req.body;
+        const { name, username, email, password, role } = req.body || {};
 
-        if (!name || !email || !password) {
+        if (!name || !username || !password) {
             return res.status(400).json({
                 success: false,
-                message: 'Nama, email, dan password wajib diisi'
+                message: 'Nama, username, dan password wajib diisi'
             });
         }
 
-        const existingUser = await userModel.findUserByEmail(email);
+        const existingUser = await userModel.findUserByUsername(username.trim());
 
         if (existingUser) {
             return res.status(409).json({
                 success: false,
-                message: 'Email sudah terdaftar'
+                message: 'Username sudah terdaftar'
             });
+        }
+        if (email && typeof email === 'string' && email.trim()) {
+            const emailTaken = await userModel.findUserByEmail(email.trim());
+            if (emailTaken) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'Email sudah terdaftar'
+                });
+            }
         }
 
         const user = await userModel.createUser({
-            name,
-            email,
+            name: name.trim(),
+            username: username.trim(),
+            email: email && typeof email === 'string' ? email.trim() || null : null,
             password,
-            role: role || 'user'
+            role: role === 'admin' ? 'admin' : 'user'
         });
 
         return res.status(201).json({
@@ -95,7 +105,7 @@ async function createUser(req, res) {
 async function updateUser(req, res) {
     try {
         const { id } = req.params;
-        const { name, email, role } = req.body;
+        const { name, username, email, role } = req.body || {};
 
         const existingUser = await userModel.getUserById(id);
 
@@ -105,11 +115,21 @@ async function updateUser(req, res) {
                 message: 'User tidak ditemukan'
             });
         }
+        if (username && username.trim() !== existingUser.username) {
+            const taken = await userModel.findUserByUsername(username.trim());
+            if (taken) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'Username sudah terdaftar'
+                });
+            }
+        }
 
         const user = await userModel.updateUser(id, {
-            name,
-            email,
-            role
+            name: name || existingUser.name,
+            username: username ? username.trim() : existingUser.username,
+            email: email !== undefined ? (email || null) : existingUser.email,
+            role: role || existingUser.role
         });
 
         return res.status(200).json({

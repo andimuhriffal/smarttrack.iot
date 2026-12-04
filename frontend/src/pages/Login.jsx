@@ -6,8 +6,8 @@ import {
   Fingerprint,
   Loader2,
   Lock,
-  Mail,
   Nfc,
+  User,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -16,7 +16,7 @@ import { apiErrorMessage } from '../services/api.js'
 export default function Login() {
   const { login, isAuthenticated } = useAuth()
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
@@ -29,11 +29,11 @@ export default function Login() {
     setError('')
     setBusy(true)
     try {
-      const user = await login(email.trim(), password)
+      const user = await login(username.trim(), password)
       toast.success(`Selamat datang, ${user.name}.`)
       navigate('/dashboard', { replace: true })
     } catch (err) {
-      setError(apiErrorMessage(err, 'Email atau password salah.'))
+      setError(apiErrorMessage(err, 'Username atau password salah.'))
     } finally {
       setBusy(false)
     }
@@ -61,7 +61,7 @@ export default function Login() {
 
           <div>
             <h1 className="max-w-md text-4xl font-bold leading-tight tracking-tight">
-              Gerbang aset terpantau real-time.
+              Pantau lebih cerdas. Kelola lebih efisien.
             </h1>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-400">
               Setiap aset yang melewati gerbang terbaca lewat RFID dan tercatat otomatis.
@@ -106,18 +106,18 @@ export default function Login() {
 
               <form onSubmit={submit} className="mt-6 space-y-4">
                 <div>
-                  <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-300">
-                    Email
+                  <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-slate-300">
+                    Username
                   </label>
                   <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
+                    <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
                     <input
-                      id="email"
-                      type="email"
-                      autoComplete="email"
-                      placeholder="nama@smarttrack.id"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      id="username"
+                      type="text"
+                      autoComplete="username"
+                      placeholder="mis. admin"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
                       required
                       className="w-full rounded-lg border border-slate-700 bg-slate-900 py-2.5 pl-10 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/30"
                     />

@@ -12,6 +12,7 @@ import {
   Radar,
   ShieldCheck,
   User,
+  Users,
   X,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -25,6 +26,7 @@ const NAV = [
   { to: '/monitoring', label: 'Monitoring', icon: Radar, roles: ['admin', 'pemohon'] },
   { to: '/alarms', label: 'Alarm', icon: BellRing, roles: ['admin'] },
   { to: '/reports', label: 'Laporan', icon: FileText, roles: ['admin'] },
+  { to: '/users', label: 'Manajemen User', icon: Users, roles: ['admin'] },
 ]
 
 function SidebarContent({ onNavigate }) {
