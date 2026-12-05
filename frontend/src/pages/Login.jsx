@@ -12,6 +12,7 @@ import {
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext.jsx'
 import { apiErrorMessage } from '../services/api.js'
+import logo from '../assets/logo.png'
 
 export default function Login() {
   const { login, isAuthenticated } = useAuth()
@@ -47,17 +48,7 @@ export default function Login() {
       <div className="relative mx-auto grid min-h-screen w-full max-w-6xl lg:grid-cols-[1.05fr_1fr]">
         {/* Panel kiri: branding + radar RFID (desktop) */}
         <section className="hidden flex-col justify-between p-10 lg:flex">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-500 text-slate-950">
-              <Nfc className="h-6 w-6" aria-hidden />
-            </span>
-            <div>
-              <p className="text-lg font-bold tracking-tight">SmartTrack</p>
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-teal-300/90">
-                RFID Asset Security
-              </p>
-            </div>
-          </div>
+          <img src={logo} alt="SmartTrack - Keamanan Aset RFID" className="h-16 w-auto self-start" />
 
           <div>
             <h1 className="max-w-md text-4xl font-bold leading-tight tracking-tight">
@@ -88,14 +79,8 @@ export default function Login() {
         <section className="flex items-center justify-center px-4 py-10 sm:px-8">
           <div className="w-full max-w-md">
             {/* Brand ringkas (mobile) */}
-            <div className="mb-8 flex flex-col items-center text-center lg:hidden">
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-500 text-slate-950">
-                <Nfc className="h-6 w-6" aria-hidden />
-              </span>
-              <p className="mt-3 text-xl font-bold tracking-tight">SmartTrack</p>
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-teal-300/90">
-                RFID Asset Security
-              </p>
+            <div className="mb-8 flex justify-center lg:hidden">
+              <img src={logo} alt="SmartTrack - Keamanan Aset RFID" className="h-16 w-auto" />
             </div>
 
             <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-2xl shadow-black/40 backdrop-blur sm:p-8">

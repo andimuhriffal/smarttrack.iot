@@ -17,7 +17,6 @@ const RESULT_OPTIONS = [
   { value: '', label: 'Semua hasil' },
   { value: 'diizinkan', label: 'Diizinkan' },
   { value: 'ditolak', label: 'Ditolak' },
-  { value: 'tidak dikenal', label: 'Tidak Dikenal' },
   { value: 'koneksi gagal', label: 'Koneksi Gagal' },
 ]
 

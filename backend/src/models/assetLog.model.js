@@ -116,9 +116,34 @@ async function markHandled(id) {
     return getAssetLogById(id);
 }
 
+async function getLogStats() {
+    const [rows] = await pool.execute(
+        `SELECT COUNT(*) AS total,
+                SUM(CASE WHEN result IN ('ditolak', 'tidak dikenal') THEN 1 ELSE 0 END) AS violations
+         FROM asset_logs`
+    );
+    const row = rows[0] || {};
+    return { total: Number(row.total) || 0, violations: Number(row.violations) || 0 };
+}
+
+async function deleteViolationLogs() {
+    const [resultSet] = await pool.execute(
+        `DELETE FROM asset_logs WHERE result IN ('ditolak', 'tidak dikenal')`
+    );
+    return resultSet.affectedRows;
+}
+
+async function deleteAllLogs() {
+    const [resultSet] = await pool.execute(`DELETE FROM asset_logs`);
+    return resultSet.affectedRows;
+}
+
 module.exports = {
     getAllAssetLogs,
     getAssetLogById,
     createAssetLog,
-    markHandled
+    markHandled,
+    getLogStats,
+    deleteViolationLogs,
+    deleteAllLogs
 };

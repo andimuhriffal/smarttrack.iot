@@ -28,7 +28,13 @@ export const permissionsService = {
   approvePermission: permissions.approvePermission,
   rejectPermission: permissions.rejectPermission,
 }
-export const logsService = { listLogs: logs.listLogs, markHandled: logs.markHandled }
+export const logsService = {
+  listLogs: logs.listLogs,
+  markHandled: logs.markHandled,
+  getLogStats: logs.getLogStats,
+  clearViolationLogs: logs.clearViolationLogs,
+  clearAllLogs: logs.clearAllLogs,
+}
 export const dashboardService = { getSummary: dashboard.getSummary }
 export const reportsService = {
   getViolations: reports.getViolations,

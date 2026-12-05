@@ -14,11 +14,6 @@ export const RESULT_META = {
     badge: 'bg-red-500/15 text-red-300 ring-red-500/30',
     dot: 'bg-red-500',
   },
-  'tidak dikenal': {
-    label: 'Tidak Dikenal',
-    badge: 'bg-orange-500/15 text-orange-300 ring-orange-500/30',
-    dot: 'bg-orange-500',
-  },
   'koneksi gagal': {
     label: 'Koneksi Gagal',
     badge: 'bg-zinc-500/20 text-zinc-300 ring-zinc-500/40',

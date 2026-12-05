@@ -95,9 +95,54 @@ async function markAssetLogHandled(req, res) {
     }
 }
 
+async function getLogStats(req, res) {
+    try {
+        const stats = await assetLogModel.getLogStats();
+        return res.status(200).json({
+            success: true,
+            message: 'Statistik log berhasil diambil',
+            data: stats
+        });
+    } catch (error) {
+        console.error('Get log stats error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal mengambil statistik log' });
+    }
+}
+
+async function clearViolationLogs(req, res) {
+    try {
+        const deleted = await assetLogModel.deleteViolationLogs();
+        return res.status(200).json({
+            success: true,
+            message: `${deleted} log pelanggaran berhasil dihapus`,
+            data: { deleted }
+        });
+    } catch (error) {
+        console.error('Clear violation logs error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal menghapus log pelanggaran' });
+    }
+}
+
+async function clearAllLogs(req, res) {
+    try {
+        const deleted = await assetLogModel.deleteAllLogs();
+        return res.status(200).json({
+            success: true,
+            message: `${deleted} log kejadian berhasil dihapus`,
+            data: { deleted }
+        });
+    } catch (error) {
+        console.error('Clear all logs error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal menghapus semua log' });
+    }
+}
+
 module.exports = {
     getAssetLogs,
     getAssetLogById,
     createAssetLog,
-    markAssetLogHandled
+    markAssetLogHandled,
+    getLogStats,
+    clearViolationLogs,
+    clearAllLogs
 };

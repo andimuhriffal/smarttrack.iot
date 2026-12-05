@@ -10,6 +10,7 @@ import {
   LogOut,
   Menu,
   Radar,
+  Settings,
   ShieldCheck,
   User,
   Users,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext.jsx'
+import logo from '../assets/logo.png'
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'pemohon'] },
@@ -27,6 +29,7 @@ const NAV = [
   { to: '/alarms', label: 'Alarm', icon: BellRing, roles: ['admin'] },
   { to: '/reports', label: 'Laporan', icon: FileText, roles: ['admin'] },
   { to: '/users', label: 'Manajemen User', icon: Users, roles: ['admin'] },
+  { to: '/settings', label: 'Pengaturan', icon: Settings, roles: ['admin'] },
 ]
 
 function SidebarContent({ onNavigate }) {
@@ -34,14 +37,8 @@ function SidebarContent({ onNavigate }) {
   const items = NAV.filter((item) => item.roles.includes(user?.role))
   return (
     <div className="flex h-full flex-col bg-slate-900 text-slate-200">
-      <div className="flex items-center gap-2.5 px-5 pb-5 pt-6">
-        <span className="rounded-lg bg-teal-600 p-2 text-white">
-          <ShieldCheck className="h-5 w-5" aria-hidden />
-        </span>
-        <div>
-          <p className="text-base font-bold leading-tight text-white">SmartTrack</p>
-          <p className="text-xs text-slate-400">Keamanan Aset RFID</p>
-        </div>
+      <div className="px-5 pb-5 pt-6">
+        <img src={logo} alt="SmartTrack - Keamanan Aset RFID" className="h-14 w-auto" />
       </div>
       <nav className="nice-scroll flex-1 overflow-y-auto px-3 pb-4" aria-label="Menu utama">
         {items.map((item) => (

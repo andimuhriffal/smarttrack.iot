@@ -13,3 +13,18 @@ export async function markHandled(id) {
   const { data } = await api.put(`/logs/${id}/handle`)
   return unwrapObject(data)
 }
+
+export async function getLogStats() {
+  const { data } = await api.get('/logs/stats')
+  return unwrapObject(data)
+}
+
+export async function clearViolationLogs() {
+  const { data } = await api.delete('/logs/violations')
+  return unwrapObject(data)
+}
+
+export async function clearAllLogs() {
+  const { data } = await api.delete('/logs/all')
+  return unwrapObject(data)
+}
