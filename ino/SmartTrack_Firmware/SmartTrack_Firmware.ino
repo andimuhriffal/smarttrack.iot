@@ -6,16 +6,6 @@
 #include <ArduinoJson.h>
 #include <time.h>
 
-// =====================================================
-//  SMARTTRACK RFID GATE
-//  ESP32 + MFRC522 + LED + BUZZER + BACKEND API
-// =====================================================
-
-
-// =====================================================
-// 1. KONFIGURASI PIN
-// =====================================================
-
 #define RFID_SS_PIN 5
 #define RFID_RST_PIN 22
 #define RFID_SCK_PIN 18
@@ -27,17 +17,8 @@
 #define BUZZER_PIN 27
 
 
-// =====================================================
-// 2. OBJEK PERANGKAT
-// =====================================================
-
 MFRC522 rfid(RFID_SS_PIN, RFID_RST_PIN);
 WiFiClient client;
-
-
-// =====================================================
-// 3. KONFIGURASI WIFI DAN BACKEND
-// =====================================================
 
 const char* WIFI_SSID = "Di Kaja Razaki";
 
@@ -54,44 +35,23 @@ const char* DEVICE_CODE = "DEV-GATE-01";
 const char* DEVICE_API_KEY = "4e31ea6d59f1189e99e50637d133ceea6588c71c282b9dc5";
 
 
-// =====================================================
-// 4. KONFIGURASI SISTEM
-// =====================================================
-
 const unsigned long DEBOUNCE_MS = 3000;
 const unsigned long HEARTBEAT_MS = 10000;
 const unsigned long RECONNECT_MS = 10000;
 
 const char* QUEUE_FILE = "/queue.txt";
-
-
-// =====================================================
-// 5. VARIABEL GLOBAL
-// =====================================================
-
-// RFID
 String lastUid = "";
 unsigned long lastScanMs = 0;
 
-// LED
 unsigned long indicatorStart = 0;
 unsigned long indicatorDuration = 0;
 
-// WiFi
 unsigned long lastHeartbeatMs = 0;
 unsigned long lastReconnectMs = 0;
 
-// Waktu NTP
 bool timeSynced = false;
 
-// LittleFS
 bool littleFsReady = false;
-
-
-// =====================================================
-// 6. KONTROL BUZZER
-// =====================================================
-
 enum BuzzerPattern {
   BUZZER_NONE,
   BUZZER_ALLOWED,
@@ -104,11 +64,6 @@ BuzzerPattern currentBuzzerPattern = BUZZER_NONE;
 uint8_t buzzerStep = 0;
 
 unsigned long buzzerNextAction = 0;
-
-
-// =====================================================
-// 7. SETUP
-// =====================================================
 
 void setup() {
 
