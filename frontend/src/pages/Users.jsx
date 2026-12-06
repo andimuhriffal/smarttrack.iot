@@ -107,13 +107,13 @@ export default function Users() {
       ) : error ? (
         <ErrorState message={error.message} onRetry={load} />
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900">
+        <div className="card-lift rounded-2xl border border-white/[0.06] bg-card">
           <EmptyState title="Belum ada user" description="Tambahkan user pertama untuk memberi akses." />
         </div>
       ) : (
         <TableShell>
           <thead>
-            <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-400">
+            <tr className="border-b border-white/[0.06] text-left text-[11px] uppercase tracking-wider text-slate-500">
               <th className="px-4 py-3 font-medium">Username</th>
               <th className="px-4 py-3 font-medium">Nama</th>
               <th className="px-4 py-3 font-medium">Peran</th>
@@ -123,7 +123,7 @@ export default function Users() {
           </thead>
           <tbody>
             {rows.map((user) => (
-              <tr key={user.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/60">
+              <tr key={user.id} className="border-b border-white/[0.04] transition-colors last:border-0 hover:bg-white/[0.02]">
                 <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-100">{user.username}</td>
                 <td className="px-4 py-3 text-slate-300">{user.name}</td>
                 <td className="px-4 py-3">

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import Button from './Button.jsx'
 
@@ -14,9 +15,11 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
 
   if (!open) return null
 
-  return (
+  // Portal ke document.body supaya form selalu tepat di tengah layar,
+  // tidak terpengaruh animasi/transform wadah halaman di belakangnya.
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       onClick={onClose}
       role="presentation"
     >
@@ -24,23 +27,24 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`w-full rounded-xl bg-slate-900 shadow-xl ring-1 ring-slate-800 ${wide ? 'max-w-2xl' : 'max-w-md'}`}
+        className={`fade-up flex max-h-[calc(100dvh-2rem)] w-full flex-col rounded-2xl border border-white/[0.08] bg-card shadow-2xl shadow-black/60 ${wide ? 'max-w-2xl' : 'max-w-md'}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-white/[0.06] px-6 py-4">
           <h2 className="text-base font-semibold text-slate-100">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-white/[0.06] hover:text-slate-200"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="px-5 py-4">{children}</div>
+        <div className="nice-scroll overflow-y-auto px-6 py-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -55,8 +59,8 @@ export function ConfirmDialog({
 }) {
   return (
     <Modal open={open} onClose={onClose} title={title}>
-      <p className="text-sm text-slate-400">{message}</p>
-      <div className="mt-5 flex justify-end gap-2">
+      <p className="text-sm leading-relaxed text-slate-400">{message}</p>
+      <div className="mt-6 flex justify-end gap-2">
         <Button variant="secondary" onClick={onClose}>
           Batal
         </Button>

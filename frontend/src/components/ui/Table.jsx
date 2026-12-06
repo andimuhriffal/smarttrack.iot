@@ -3,7 +3,7 @@ import Button from './Button.jsx'
 
 export function Spinner({ label = 'Memuat...' }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-400" role="status">
+    <div className="flex items-center justify-center gap-2 py-14 text-sm text-slate-400" role="status">
       <Loader2 className="h-5 w-5 animate-spin text-teal-400" aria-hidden />
       {label}
     </div>
@@ -12,22 +12,22 @@ export function Spinner({ label = 'Memuat...' }) {
 
 export function EmptyState({ title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
-      <div className="rounded-full bg-slate-800 p-3">
-        <Inbox className="h-6 w-6 text-slate-400" aria-hidden />
+    <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
+      <div className="rounded-2xl bg-white/[0.04] p-3 ring-1 ring-inset ring-white/[0.06]">
+        <Inbox className="h-6 w-6 text-slate-500" aria-hidden />
       </div>
-      <h3 className="mt-3 text-sm font-semibold text-slate-100">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-sm text-slate-400">{description}</p>}
-      {action && <div className="mt-4">{action}</div>}
+      <h3 className="mt-4 text-sm font-semibold text-slate-100">{title}</h3>
+      {description && <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   )
 }
 
 export function ErrorState({ message, onRetry }) {
   return (
-    <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+    <div className="rounded-2xl border border-red-500/25 bg-red-500/[0.07] px-5 py-4 text-sm text-red-300">
       <p className="font-medium">Gagal memuat data</p>
-      <p className="mt-0.5">{message}</p>
+      <p className="mt-0.5 text-red-300/80">{message}</p>
       {onRetry && (
         <Button variant="secondary" size="sm" className="mt-3" onClick={onRetry}>
           Coba lagi
@@ -39,7 +39,7 @@ export function ErrorState({ message, onRetry }) {
 
 export function TableShell({ children }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
+    <div className="card-lift overflow-x-auto rounded-2xl border border-white/[0.06] bg-card">
       <table className="w-full min-w-[640px] border-collapse text-sm">{children}</table>
     </div>
   )
@@ -50,7 +50,7 @@ export function Pagination({ page, totalPages, onPage, totalItems, pageSize }) {
   const start = (page - 1) * pageSize + 1
   const end = Math.min(page * pageSize, totalItems)
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-400">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
       <span>
         Menampilkan {start}–{end} dari {totalItems} data
       </span>
@@ -58,7 +58,7 @@ export function Pagination({ page, totalPages, onPage, totalItems, pageSize }) {
         <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <ChevronLeft className="h-4 w-4" /> Sebelumnya
         </Button>
-        <span className="px-2 font-medium text-slate-100">
+        <span className="px-2 font-medium text-slate-200">
           {page} / {totalPages}
         </span>
         <Button variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>

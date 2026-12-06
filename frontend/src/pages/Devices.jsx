@@ -95,13 +95,13 @@ export default function Devices() {
       ) : error ? (
         <ErrorState message={error.message} onRetry={load} />
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900">
+        <div className="card-lift rounded-2xl border border-white/[0.06] bg-card">
           <EmptyState title="Belum ada perangkat" description="Daftarkan reader pertama (mis. Pintu Utama) untuk mulai." />
         </div>
       ) : (
         <TableShell>
           <thead>
-            <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-400">
+            <tr className="border-b border-white/[0.06] text-left text-[11px] uppercase tracking-wider text-slate-500">
               <th className="px-4 py-3 font-medium">Kode</th>
               <th className="px-4 py-3 font-medium">Lokasi</th>
               <th className="px-4 py-3 font-medium">Status</th>
@@ -110,15 +110,15 @@ export default function Devices() {
           </thead>
           <tbody>
             {rows.map((device) => (
-              <tr key={device.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/60">
+              <tr key={device.id} className="border-b border-white/[0.04] transition-colors last:border-0 hover:bg-white/[0.02]">
                 <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-100">{device.device_code}</td>
                 <td className="px-4 py-3 text-slate-300">{device.location}</td>
                 <td className="px-4 py-3">
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${
                       device.device_status === 'online'
-                        ? 'bg-emerald-500/15 text-emerald-300 ring-emerald-200'
-                        : 'bg-zinc-500/20 text-zinc-300 ring-zinc-300'
+                        ? 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30'
+                        : 'bg-zinc-500/20 text-zinc-300 ring-zinc-500/30'
                     }`}
                   >
                     <span
@@ -189,7 +189,7 @@ export default function Devices() {
               {newKey?.device.location})
             </p>
             <div className="mt-2 flex items-center gap-2">
-              <code className="flex-1 break-all rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100">
+              <code className="flex-1 break-all rounded-xl border border-white/[0.08] bg-ink px-3 py-2 font-mono text-xs text-slate-100">
                 {newKey?.apiKey}
               </code>
               <Button variant="secondary" size="sm" onClick={copyKey}>

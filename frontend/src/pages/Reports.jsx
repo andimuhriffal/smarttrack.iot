@@ -112,14 +112,14 @@ export default function Reports() {
         }
       />
 
-      <div className="mb-4 flex gap-1 rounded-lg bg-slate-800 p-1 sm:w-fit">
+      <div className="mb-4 flex gap-1 rounded-xl bg-white/[0.04] p-1 ring-1 ring-inset ring-white/[0.05] sm:w-fit">
         {tabs.map((t) => (
           <button
             key={t.key}
             type="button"
             onClick={() => setTab(t.key)}
-            className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-              tab === t.key ? 'bg-slate-900 text-slate-100 shadow-sm' : 'text-slate-400 hover:text-slate-100'
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
+              tab === t.key ? 'bg-white/[0.09] text-white shadow-sm' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             {t.label}
@@ -169,7 +169,7 @@ export default function Reports() {
       ) : error ? (
         <ErrorState message={error.message} onRetry={load} />
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900">
+        <div className="card-lift rounded-2xl border border-white/[0.06] bg-card">
           <EmptyState
             title="Tidak ada data"
             description="Tidak ada catatan yang cocok dengan filter. Ubah rentang tanggal atau hasil."
@@ -179,7 +179,7 @@ export default function Reports() {
         <>
           <TableShell>
             <thead>
-              <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-400">
+              <tr className="border-b border-white/[0.06] text-left text-[11px] uppercase tracking-wider text-slate-500">
                 <th className="px-4 py-3 font-medium">Waktu</th>
                 <th className="px-4 py-3 font-medium">UID / Aset</th>
                 <th className="px-4 py-3 font-medium">Perangkat</th>
@@ -189,7 +189,7 @@ export default function Reports() {
             </thead>
             <tbody>
               {pageRows.map((log) => (
-                <tr key={log.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/60">
+                <tr key={log.id} className="border-b border-white/[0.04] transition-colors last:border-0 hover:bg-white/[0.02]">
                   <td className="whitespace-nowrap px-4 py-3 text-slate-400">{formatDateTime(log.scanned_at)}</td>
                   <td className="px-4 py-3">
                     <p className="font-mono text-xs text-slate-100">{displayUid(log.rfid_uid)}</p>

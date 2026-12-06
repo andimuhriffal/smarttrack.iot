@@ -138,7 +138,7 @@ export default function Permissions() {
       ) : error ? (
         <ErrorState message={error.message} onRetry={load} />
       ) : visibleRows.length === 0 ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900">
+        <div className="card-lift rounded-2xl border border-white/[0.06] bg-card">
           <EmptyState
             title="Belum ada permohonan"
             description={isAdmin ? 'Belum ada permohonan izin yang masuk.' : 'Anda belum mengajukan izin. Klik "Ajukan Izin" untuk membuat permohonan pertama.'}
@@ -148,7 +148,7 @@ export default function Permissions() {
       ) : (
         <TableShell>
           <thead>
-            <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-400">
+            <tr className="border-b border-white/[0.06] text-left text-[11px] uppercase tracking-wider text-slate-500">
               <th className="px-4 py-3 font-medium">Aset</th>
               <th className="px-4 py-3 font-medium">Pemohon</th>
               <th className="px-4 py-3 font-medium">Alasan</th>
@@ -162,7 +162,7 @@ export default function Permissions() {
               const asset = assetMap.get(p.asset_id)
               const active = isPermissionActive(p)
               return (
-                <tr key={p.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/60">
+                <tr key={p.id} className="border-b border-white/[0.04] transition-colors last:border-0 hover:bg-white/[0.02]">
                   <td className="px-4 py-3">
                     <p className="font-medium text-slate-100">{asset?.asset_code || p.asset_id}</p>
                     <p className="text-xs text-slate-400">{asset?.asset_name || 'Aset tidak ditemukan'}</p>

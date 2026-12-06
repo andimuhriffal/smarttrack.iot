@@ -88,13 +88,13 @@ export default function Settings() {
         <ErrorState message={error.message} onRetry={load} />
       ) : (
         <div className="space-y-6">
-          <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+          <section className="card-lift rounded-2xl border border-white/[0.06] bg-card p-5">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
               <Database className="h-4 w-4 text-teal-400" /> Ringkasan Sistem
             </h2>
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {summaryItems.map((item) => (
-                <div key={item.label} className="rounded-lg border border-slate-800 bg-slate-950 px-4 py-3">
+                <div key={item.label} className="rounded-xl border border-white/[0.06] bg-ink px-4 py-3">
                   <p className="text-xs text-slate-400">{item.label}</p>
                   <p className="mt-1 text-xl font-bold text-slate-100">{item.value}</p>
                 </div>
@@ -102,7 +102,7 @@ export default function Settings() {
             </div>
           </section>
 
-          <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+          <section className="card-lift rounded-2xl border border-white/[0.06] bg-card p-5">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
               <Eraser className="h-4 w-4 text-teal-400" /> Pembersihan Log
             </h2>
@@ -110,11 +110,11 @@ export default function Settings() {
               Hapus log kejadian dari database. Log yang dihapus tidak bisa dikembalikan.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <div className="rounded-lg border border-slate-800 bg-slate-950 px-4 py-3">
+              <div className="rounded-xl border border-white/[0.06] bg-ink px-4 py-3">
                 <p className="text-xs text-slate-400">Total log kejadian</p>
                 <p className="mt-1 text-xl font-bold text-slate-100">{total}</p>
               </div>
-              <div className="rounded-lg border border-slate-800 bg-slate-950 px-4 py-3">
+              <div className="rounded-xl border border-white/[0.06] bg-ink px-4 py-3">
                 <p className="text-xs text-slate-400">Log pelanggaran</p>
                 <p className="mt-1 text-xl font-bold text-red-300">{violations}</p>
               </div>

@@ -16,7 +16,7 @@ const VIOLATIONS = ['ditolak', 'tidak dikenal']
 function AlarmTable({ title, rows, onHandle, emptyText }) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-800 bg-slate-900">
+      <div className="card-lift rounded-2xl border border-white/[0.06] bg-card">
         <EmptyState title={title} description={emptyText} />
       </div>
     )
@@ -24,7 +24,7 @@ function AlarmTable({ title, rows, onHandle, emptyText }) {
   return (
     <TableShell>
       <thead>
-        <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-400">
+        <tr className="border-b border-white/[0.06] text-left text-[11px] uppercase tracking-wider text-slate-500">
           <th className="px-4 py-3 font-medium">Waktu</th>
           <th className="px-4 py-3 font-medium">UID / Aset</th>
           <th className="px-4 py-3 font-medium">Perangkat</th>
@@ -35,7 +35,7 @@ function AlarmTable({ title, rows, onHandle, emptyText }) {
       </thead>
       <tbody>
         {rows.map((log) => (
-          <tr key={log.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/60">
+          <tr key={log.id} className="border-b border-white/[0.04] transition-colors last:border-0 hover:bg-white/[0.02]">
             <td className="whitespace-nowrap px-4 py-3 text-slate-400">{formatDateTime(log.scanned_at)}</td>
             <td className="px-4 py-3">
               <p className="font-mono text-xs text-slate-100">{displayUid(log.rfid_uid)}</p>

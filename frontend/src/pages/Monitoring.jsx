@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { logsService } from '../services/index.js'
 import { usePolling } from '../hooks/usePolling.js'
 import { formatDateTime } from '../lib/format.js'
@@ -9,8 +10,15 @@ import { Field, Select, TextInput } from '../components/ui/Form.jsx'
 import { EmptyState, ErrorState, Spinner, TableShell } from '../components/ui/Table.jsx'
 
 export default function Monitoring() {
+  const [searchParams] = useSearchParams()
   const [resultFilter, setResultFilter] = useState('')
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => searchParams.get('q') || '')
+
+  // Sinkronkan kata kunci dari pencarian global di topbar (?q=...).
+  useEffect(() => {
+    const q = searchParams.get('q')
+    if (q !== null) setSearch(q)
+  }, [searchParams])
 
   const fetcher = useCallback(
     () => logsService.listLogs({ result: resultFilter || undefined, search: search || undefined, limit: 50 }),
@@ -67,7 +75,7 @@ export default function Monitoring() {
       ) : error && !data ? (
         <ErrorState message={error.message} onRetry={refresh} />
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900">
+        <div className="card-lift rounded-2xl border border-white/[0.06] bg-card">
           <EmptyState
             title="Tidak ada kejadian"
             description="Belum ada data pemindaian yang cocok dengan filter."
@@ -76,7 +84,7 @@ export default function Monitoring() {
       ) : (
         <TableShell>
           <thead>
-            <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-400">
+            <tr className="border-b border-white/[0.06] text-left text-[11px] uppercase tracking-wider text-slate-500">
               <th className="px-4 py-3 font-medium">Waktu</th>
               <th className="px-4 py-3 font-medium">UID / Aset</th>
               <th className="px-4 py-3 font-medium">Perangkat</th>
@@ -86,7 +94,7 @@ export default function Monitoring() {
           </thead>
           <tbody>
             {rows.map((log) => (
-              <tr key={log.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/60">
+              <tr key={log.id} className="border-b border-white/[0.04] transition-colors last:border-0 hover:bg-white/[0.02]">
                 <td className="whitespace-nowrap px-4 py-3 text-slate-400">{formatDateTime(log.scanned_at)}</td>
                 <td className="px-4 py-3">
                   <p className="font-mono text-xs text-slate-100">{displayUid(log.rfid_uid)}</p>

@@ -230,7 +230,7 @@ export default function Assets() {
         }
       />
 
-      <div className="mb-4 flex max-w-sm items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 focus-within:border-teal-400 focus-within:ring-2 focus-within:ring-teal-400/30">
+      <div className="mb-4 flex max-w-sm items-center gap-2 rounded-xl border border-white/[0.08] bg-card px-3.5 py-2.5 transition-colors focus-within:border-teal-400/50 focus-within:ring-2 focus-within:ring-teal-400/20">
         <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
         <input
           type="search"
@@ -238,7 +238,7 @@ export default function Assets() {
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari kode, nama, kategori, atau UID..."
           aria-label="Cari aset"
-          className="w-full text-sm outline-none placeholder:text-slate-400"
+          className="w-full bg-transparent text-sm text-slate-100 outline-none placeholder:text-slate-500"
         />
       </div>
 
@@ -247,7 +247,7 @@ export default function Assets() {
       ) : error ? (
         <ErrorState message={error.message} onRetry={() => load(debouncedSearch)} />
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900">
+        <div className="card-lift rounded-2xl border border-white/[0.06] bg-card">
           <EmptyState
             title="Tidak ada aset"
             description={search ? 'Tidak ada aset yang cocok dengan pencarian.' : 'Belum ada aset. Tambahkan aset pertama untuk mulai.'}
@@ -258,7 +258,7 @@ export default function Assets() {
         <>
           <TableShell>
             <thead>
-              <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-400">
+              <tr className="border-b border-white/[0.06] text-left text-[11px] uppercase tracking-wider text-slate-500">
                 <th className="px-4 py-3 font-medium">Kode</th>
                 <th className="px-4 py-3 font-medium">Nama Aset</th>
                 <th className="px-4 py-3 font-medium">Kategori</th>
@@ -269,7 +269,7 @@ export default function Assets() {
             </thead>
             <tbody>
               {pageRows.map((asset) => (
-                <tr key={asset.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/60">
+                <tr key={asset.id} className="border-b border-white/[0.04] transition-colors last:border-0 hover:bg-white/[0.02]">
                   <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-100">{asset.asset_code}</td>
                   <td className="px-4 py-3 text-slate-300">{asset.asset_name}</td>
                   <td className="px-4 py-3 text-slate-400">{asset.category}</td>
