@@ -39,13 +39,13 @@ WiFiClient client;
 // 3. KONFIGURASI WIFI DAN BACKEND
 // =====================================================
 
-const char* WIFI_SSID = "rogphone";
+const char* WIFI_SSID = "Di Kaja Razaki";
 
 // Masukkan password WiFi Anda
-const char* WIFI_PASSWORD = "cyb3r4rt";
+const char* WIFI_PASSWORD = "athar2014";
 
 // URL backend
-const char* BACKEND_URL = "http://10.89.136.35:5000/api";
+const char* BACKEND_URL = "http://192.168.1.36:5000/api";
 
 // Identitas perangkat
 const char* DEVICE_CODE = "DEV-GATE-01";
