@@ -20,13 +20,13 @@
 MFRC522 rfid(RFID_SS_PIN, RFID_RST_PIN);
 WiFiClient client;
 
-const char* WIFI_SSID = "Di Kaja Razaki";
+const char* WIFI_SSID = "rogphone";
 
 // Masukkan password WiFi Anda
-const char* WIFI_PASSWORD = "athar2014";
+const char* WIFI_PASSWORD = "cyb3r4rt";
 
 // URL backend
-const char* BACKEND_URL = "http://192.168.1.36:5000/api";
+const char* BACKEND_URL = "http://10.159.238.35:5000/api";
 
 // Identitas perangkat
 const char* DEVICE_CODE = "DEV-GATE-01";
