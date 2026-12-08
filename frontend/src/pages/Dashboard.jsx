@@ -15,6 +15,7 @@ import { formatDateTime } from '../lib/format.js'
 import { displayUid } from '../lib/status.js'
 import { ResultBadge } from '../components/ui/Badge.jsx'
 import { ErrorState, Spinner } from '../components/ui/Table.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 
 const OUTCOMES = [
   { key: 'diizinkan', label: 'Diizinkan', color: '#29C2CF' },
@@ -46,6 +47,7 @@ function dayKey(date) {
 }
 
 export default function Dashboard() {
+  const { isAdmin } = useAuth()
   const { data, loading, error, refresh } = usePolling(() => dashboardService.getSummary(), 5000)
   const [updatedAt, setUpdatedAt] = useState(null)
   const [filter, setFilter] = useState('semua')
@@ -144,12 +146,14 @@ export default function Dashboard() {
             {dateLabel}{timeLabel ? ` · Pembaruan data terakhir pukul ${timeLabel}` : ''}
           </p>
         </div>
-        <Link
-          to="/permissions"
-          className="inline-flex h-9 items-center gap-2 self-start rounded-xl border border-[#d8dfdb] bg-white px-3 text-[11px] font-semibold text-[#52615a] transition hover:border-[#aebbb4] md:self-auto"
-        >
-          <ClipboardCheck className="h-4 w-4" aria-hidden /> Ajukan peminjaman
-        </Link>
+        {!isAdmin && (
+          <Link
+            to="/permissions"
+            className="inline-flex h-9 items-center gap-2 self-start rounded-xl border border-[#d8dfdb] bg-white px-3 text-[11px] font-semibold text-[#52615a] transition hover:border-[#aebbb4] md:self-auto"
+          >
+            <ClipboardCheck className="h-4 w-4" aria-hidden /> Ajukan peminjaman
+          </Link>
+        )}
       </section>
 
       <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan aset">
