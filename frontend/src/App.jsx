@@ -14,6 +14,7 @@ import Users from './pages/Users.jsx'
 import Settings from './pages/Settings.jsx'
 import Damages from './pages/Damages.jsx'
 import Rooms from './pages/Rooms.jsx'
+import RoomRequests from './pages/RoomRequests.jsx'
 
 export default function App() {
   return (
@@ -47,6 +48,7 @@ export default function App() {
           />
           <Route path="/permissions" element={<Permissions />} />
           <Route path="/rooms" element={<Rooms />} />
+          <Route path="/room-requests" element={<RoomRequests />} />
           <Route path="/monitoring" element={<Monitoring />} />
           <Route
             path="/alarms"

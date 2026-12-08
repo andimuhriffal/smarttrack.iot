@@ -32,7 +32,7 @@ const char* BACKEND_URL = "http://192.168.1.36:5000/api";
 const char* DEVICE_CODE = "DEV-GATE-01";
 
 // Masukkan API Key perangkat yang masih aktif
-const char* DEVICE_API_KEY = "4e31ea6d59f1189e99e50637d133ceea6588c71c282b9dc5";
+const char* DEVICE_API_KEY = "eca0243a8ec93a286380f7738fb5531e0628918fe6549ef2";
 
 
 const unsigned long DEBOUNCE_MS = 3000;

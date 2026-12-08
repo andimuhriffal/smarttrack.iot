@@ -162,6 +162,26 @@ async function initSchema() {
             'ALTER TABLE rooms ADD COLUMN asset_code VARCHAR(50) NULL AFTER id'
         );
     }
+    // Tabel rooms versi lama memakai kolom name/description;
+    // sesuaikan ke skema room_name + detail ruangan.
+    if ((await hasColumn('rooms', 'name')) && !(await hasColumn('rooms', 'room_name'))) {
+        await pool.execute(
+            'ALTER TABLE rooms CHANGE COLUMN name room_name VARCHAR(100) NOT NULL'
+        );
+    }
+    const roomColumns = {
+        location: 'VARCHAR(255) NULL',
+        capacity: 'INT NOT NULL DEFAULT 0',
+        facilities: 'TEXT NULL',
+        status: "ENUM('tersedia', 'terpakai') NOT NULL DEFAULT 'tersedia'"
+    };
+    for (const [column, definition] of Object.entries(roomColumns)) {
+        if (!(await hasColumn('rooms', column))) {
+            await pool.execute(
+                `ALTER TABLE rooms ADD COLUMN ${column} ${definition}`
+            );
+        }
+    }
 
     if (await hasColumn('asset_logs', 'validation_result') &&
         !(await hasColumn('asset_logs', 'result'))) {

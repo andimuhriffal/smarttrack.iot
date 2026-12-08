@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   BellRing,
   Boxes,
+  CalendarDays,
   ClipboardCheck,
   Cpu,
   DoorOpen,
@@ -42,8 +43,16 @@ const NAV_GROUPS = [
         to: '/rooms',
         label: 'Ruangan',
         adminLabel: 'Manajemen Ruangan',
-        userLabel: 'Ruangan & Permintaan',
+        userLabel: 'Ruangan',
         icon: DoorOpen,
+        roles: ['admin', 'pemohon'],
+      },
+      {
+        to: '/room-requests',
+        label: 'Permintaan Ruangan',
+        adminLabel: 'Permintaan Ruangan',
+        userLabel: 'Permintaan Saya',
+        icon: CalendarDays,
         roles: ['admin', 'pemohon'],
       },
     ],
@@ -252,14 +261,16 @@ export default function Layout() {
               <BellRing className="h-[18px] w-[18px]" aria-hidden />
               {alarmCount > 0 && isAdmin && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ef8354] ring-2 ring-white" />}
             </button>
-            <button
-              type="button"
-              onClick={() => navigate(isAdmin ? '/damages' : '/permissions')}
-              className="ml-1 inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#29c2cf] px-3 text-xs font-semibold text-[#06252b] shadow-[0_6px_16px_rgba(41,194,207,.24)] transition hover:-translate-y-0.5 hover:bg-[#20aab6] md:px-4"
-            >
-              <Plus className="h-4 w-4" aria-hidden />
-              <span className="hidden sm:inline">{isAdmin ? 'Riwayat kerusakan' : 'Ajukan peminjaman'}</span>
-            </button>
+            {!isAdmin && (
+              <button
+                type="button"
+                onClick={() => navigate('/permissions')}
+                className="ml-1 inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#29c2cf] px-3 text-xs font-semibold text-[#06252b] shadow-[0_6px_16px_rgba(41,194,207,.24)] transition hover:-translate-y-0.5 hover:bg-[#20aab6] md:px-4"
+              >
+                <Plus className="h-4 w-4" aria-hidden />
+                <span className="hidden sm:inline">Ajukan peminjaman</span>
+              </button>
+            )}
 
             <span
               className={`hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset sm:inline-flex ${
