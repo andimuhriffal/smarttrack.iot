@@ -54,6 +54,44 @@ async function initSchema() {
         )
     `);
     await pool.execute(`
+        CREATE TABLE IF NOT EXISTS rooms (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            asset_code VARCHAR(50) NULL UNIQUE,
+            room_name VARCHAR(100) NOT NULL UNIQUE,
+            location VARCHAR(255) NULL,
+            capacity INT NOT NULL DEFAULT 0,
+            facilities TEXT NULL,
+            status ENUM('tersedia', 'terpakai') NOT NULL DEFAULT 'tersedia',
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+    `);
+    await pool.execute(`
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+            migration_key VARCHAR(100) PRIMARY KEY,
+            applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+    await pool.execute(`
+        CREATE TABLE IF NOT EXISTS room_requests (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            room_id INT NOT NULL,
+            requested_by INT NOT NULL,
+            event_name VARCHAR(150) NOT NULL,
+            purpose TEXT NOT NULL,
+            valid_from DATETIME NOT NULL,
+            valid_until DATETIME NOT NULL,
+            status ENUM('pending', 'approved', 'rejected', 'completed') NOT NULL DEFAULT 'pending',
+            approved_by INT NULL,
+            reject_reason TEXT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            CONSTRAINT fk_room_request_room FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE RESTRICT,
+            CONSTRAINT fk_room_request_user FOREIGN KEY (requested_by) REFERENCES users (id) ON DELETE RESTRICT,
+            CONSTRAINT fk_room_request_approver FOREIGN KEY (approved_by) REFERENCES users (id) ON DELETE SET NULL
+        )
+    `);
+    await pool.execute(`
         CREATE TABLE IF NOT EXISTS devices (
             id INT AUTO_INCREMENT PRIMARY KEY,
             device_code VARCHAR(100) NOT NULL UNIQUE,
@@ -119,6 +157,11 @@ async function initSchema() {
         );
         return rows[0]?.length || null;
     };
+    if (!(await hasColumn('rooms', 'asset_code'))) {
+        await pool.execute(
+            'ALTER TABLE rooms ADD COLUMN asset_code VARCHAR(50) NULL AFTER id'
+        );
+    }
 
     if (await hasColumn('asset_logs', 'validation_result') &&
         !(await hasColumn('asset_logs', 'result'))) {
@@ -307,6 +350,65 @@ async function initSchema() {
         await pool.execute(
             'ALTER TABLE assets ADD COLUMN room VARCHAR(100) NULL AFTER category'
         );
+    }
+    const [roomSeedMigration] = await pool.execute(
+        'SELECT migration_key FROM schema_migrations WHERE migration_key = ? LIMIT 1',
+        ['seed_default_rooms_v1']
+    );
+    if (roomSeedMigration.length === 0) {
+        const defaultRooms = [
+            'Ruang Direksi',
+            'Ruang Manajer',
+            'Ruang Kerja Staff',
+            'Ruang IT',
+            'Ruang Server',
+            'Ruang Rapat',
+            'Ruang HRD',
+            'Ruang Keuangan',
+            'Ruang Administrasi',
+            'Ruang Tamu',
+            'Ruang Arsip',
+            'Ruang Pelatihan',
+            'Gudang'
+        ];
+        for (const roomName of defaultRooms) {
+            await pool.execute(
+                'INSERT IGNORE INTO rooms (room_name) VALUES (?)',
+                [roomName]
+            );
+        }
+        await pool.execute(
+            'INSERT INTO schema_migrations (migration_key) VALUES (?)',
+            ['seed_default_rooms_v1']
+        );
+    }
+    await pool.execute(`
+        INSERT IGNORE INTO rooms (room_name)
+        SELECT DISTINCT TRIM(room)
+        FROM assets
+        WHERE room IS NOT NULL AND TRIM(room) <> ''
+    `);
+    {
+        const [roomsWithoutCode] = await pool.execute(
+            "SELECT id FROM rooms WHERE asset_code IS NULL OR asset_code = ''"
+        );
+        for (const room of roomsWithoutCode) {
+            const assetCode = `AST-RNG-${String(room.id).padStart(4, '0')}`;
+            await pool.execute(
+                'UPDATE rooms SET asset_code = ? WHERE id = ?',
+                [assetCode, room.id]
+            );
+        }
+        const [assetCodeIndex] = await pool.execute(
+            `SELECT 1 FROM information_schema.STATISTICS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'rooms'
+             AND COLUMN_NAME = 'asset_code' AND NON_UNIQUE = 0 LIMIT 1`
+        );
+        if (assetCodeIndex.length === 0) {
+            await pool.execute(
+                'ALTER TABLE rooms ADD UNIQUE KEY uk_rooms_asset_code (asset_code)'
+            );
+        }
     }
     // Riwayat kerusakan: mencatat peminjam terkait, tanggung jawab dari
     // hasil pemeriksaan admin (bukan otomatis dari peminjam terakhir).

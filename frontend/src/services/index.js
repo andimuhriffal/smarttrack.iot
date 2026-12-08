@@ -10,4 +10,5 @@ export {
   usersService,
   damagesService,
   maintenancesService,
+  roomsService,
 } from './real/index.js'
