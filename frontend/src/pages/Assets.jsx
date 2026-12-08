@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link2, Nfc, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { assetsService, rfidService } from '../services/index.js'
+import { assetsService, rfidService, roomsService } from '../services/index.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { ASSET_TRANSITIONS, assetStatusMeta } from '../lib/status.js'
 import { AssetStatusBadge } from '../components/ui/Badge.jsx'
@@ -16,28 +16,14 @@ import { EmptyState, ErrorState, Pagination, Spinner, TableShell } from '../comp
 
 const PAGE_SIZE = 8
 const CATEGORIES = ['Laptop', 'Monitor', 'Proyektor', 'Printer', 'Lainnya']
-// Ruangan yang umum ada di perusahaan, untuk pilihan dropdown aset.
-const ROOMS = [
-  'Ruang Direksi',
-  'Ruang Manajer',
-  'Ruang Kerja Staff',
-  'Ruang IT',
-  'Ruang Server',
-  'Ruang Rapat',
-  'Ruang HRD',
-  'Ruang Keuangan',
-  'Ruang Administrasi',
-  'Ruang Tamu',
-  'Ruang Arsip',
-  'Ruang Pelatihan',
-  'Gudang',
-]
-
 const emptyForm = { asset_code: '', asset_name: '', category: 'Laptop', room: '', rfid_uid: '', status: 'tersedia' }
 
 export default function Assets() {
   const { isAdmin } = useAuth()
   const [rows, setRows] = useState([])
+  const [roomOptions, setRoomOptions] = useState([])
+  const [roomOptionsLoading, setRoomOptionsLoading] = useState(true)
+  const [roomOptionsError, setRoomOptionsError] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [search, setSearch] = useState('')
@@ -66,6 +52,22 @@ export default function Assets() {
 
   const [deleteTarget, setDeleteTarget] = useState(null)
 
+  useEffect(() => {
+    let active = true
+    roomsService.listRooms()
+      .then((data) => {
+        if (active) setRoomOptions(data)
+      })
+      .catch((err) => {
+        if (active) setRoomOptionsError(apiErrorMessage(err, 'Gagal memuat daftar ruangan.'))
+      })
+      .finally(() => {
+        if (active) setRoomOptionsLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const load = useCallback(async (q, silent = false) => {
     if (!silent) {
@@ -415,12 +417,14 @@ export default function Assets() {
               onChange={(e) => setForm({ ...form, room: e.target.value })}
             >
               <option value="">— Pilih ruangan —</option>
-              {[...new Set([...ROOMS, ...(form.room ? [form.room] : [])])].map((room) => (
+              {roomOptionsLoading && <option value="" disabled>Memuat daftar ruangan...</option>}
+              {[...new Set([...roomOptions.map((room) => room.room_name), ...(form.room ? [form.room] : [])])].map((room) => (
                 <option key={room} value={room}>
                   {room}
                 </option>
               ))}
             </Select>
+            {roomOptionsError && <p role="alert" className="mt-1 text-xs text-red-400">{roomOptionsError}</p>}
           </Field>
           <Field
             label="UID RFID"

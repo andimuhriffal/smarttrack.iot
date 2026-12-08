@@ -14,6 +14,7 @@ const rfidRoutes = require('./routes/rfid.routes');
 const userRoutes = require('./routes/user.routes');
 const assetDamageRoutes = require('./routes/assetDamage.routes');
 const assetMaintenanceRoutes = require('./routes/assetMaintenance.routes');
+const roomRoutes = require('./routes/room.routes');
 
 const {
     notFoundHandler,
@@ -59,6 +60,7 @@ app.use('/api/rfid', rfidRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/damages', assetDamageRoutes);
 app.use('/api/maintenances', assetMaintenanceRoutes);
+app.use('/api/rooms', roomRoutes);
 
 // =====================================
 // 404 HANDLER

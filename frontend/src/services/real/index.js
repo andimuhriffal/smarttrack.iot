@@ -10,6 +10,7 @@ import * as rfid from './rfid.js'
 import * as users from './users.js'
 import * as damages from './damages.js'
 import * as maintenances from './maintenances.js'
+import * as rooms from './rooms.js'
 
 export const authService = { login: auth.login, logout: auth.logout }
 export const assetsService = {
@@ -63,4 +64,15 @@ export const usersService = {
   listUsers: users.listUsers,
   createUser: users.createUser,
   deleteUser: users.deleteUser,
+}
+export const roomsService = {
+  listRooms: rooms.listRooms,
+  createRoom: rooms.createRoom,
+  updateRoom: rooms.updateRoom,
+  deleteRoom: rooms.deleteRoom,
+  listRoomRequests: rooms.listRoomRequests,
+  createRoomRequest: rooms.createRoomRequest,
+  approveRoomRequest: rooms.approveRoomRequest,
+  rejectRoomRequest: rooms.rejectRoomRequest,
+  completeRoomRequest: rooms.completeRoomRequest,
 }

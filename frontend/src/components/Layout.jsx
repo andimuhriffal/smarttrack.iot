@@ -6,6 +6,7 @@ import {
   Boxes,
   ClipboardCheck,
   Cpu,
+  DoorOpen,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -31,6 +32,19 @@ const NAV_GROUPS = [
       { to: '/assets', label: 'Manajemen Aset', icon: Boxes, roles: ['admin'] },
       { to: '/devices', label: 'Perangkat', icon: Cpu, roles: ['admin'] },
       { to: '/permissions', label: 'Manajemen Izin', icon: ClipboardCheck, roles: ['admin', 'pemohon'] },
+    ],
+  },
+  {
+    label: 'Ruangan',
+    items: [
+      {
+        to: '/rooms',
+        label: 'Ruangan',
+        adminLabel: 'Manajemen Ruangan',
+        userLabel: 'Ruangan & Permintaan',
+        icon: DoorOpen,
+        roles: ['admin', 'pemohon'],
+      },
     ],
   },
   {
@@ -85,7 +99,7 @@ function SidebarContent({ onNavigate, alarmCount }) {
                 }
               >
                 <item.icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
-                <span className="flex-1">{item.label}</span>
+                <span className="flex-1">{user?.role === 'admin' ? item.adminLabel || item.label : item.userLabel || item.label}</span>
                 {item.badge === 'alarms' && alarmCount > 0 && (
                   <span className="rounded-md bg-red-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-red-300 ring-1 ring-inset ring-red-500/25">
                     {alarmCount}
@@ -152,8 +166,11 @@ export default function Layout() {
     navigate(q ? `/monitoring?q=${encodeURIComponent(q)}` : '/monitoring')
   }
 
-  const currentPage = ALL_ITEMS.find((item) => item.to === location.pathname)?.label || 'Dashboard'
   const isAdmin = user?.role === 'admin'
+  const pageItem = ALL_ITEMS.find((item) => item.to === location.pathname)
+  const currentPage = pageItem
+    ? isAdmin ? pageItem.adminLabel || pageItem.label : pageItem.userLabel || pageItem.label
+    : 'Dashboard'
 
   return (
     <div className="flex h-screen overflow-hidden bg-ink">
