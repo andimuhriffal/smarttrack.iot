@@ -8,4 +8,6 @@ export {
   reportsService,
   rfidService,
   usersService,
+  damagesService,
+  maintenancesService,
 } from './real/index.js'

@@ -7,13 +7,13 @@ async function getAllAssets(search = '') {
         const [rows] = await pool.execute(
             `
             SELECT
-                id, asset_code, asset_name, category, description,
+                id, asset_code, asset_name, category, room, description,
                 rfid_uid, \`condition\`, status, created_at, updated_at
             FROM assets
-            WHERE asset_code LIKE ? OR asset_name LIKE ? OR category LIKE ? OR rfid_uid LIKE ?
+            WHERE asset_code LIKE ? OR asset_name LIKE ? OR category LIKE ? OR room LIKE ? OR rfid_uid LIKE ?
             ORDER BY id DESC
             `,
-            [`%${term}%`, `%${term}%`, `%${term}%`, `%${term}%`]
+            [`%${term}%`, `%${term}%`, `%${term}%`, `%${term}%`, `%${term}%`]
         );
         return rows;
     }
@@ -25,6 +25,7 @@ async function getAllAssets(search = '') {
             asset_code,
             asset_name,
             category,
+            room,
             description,
             rfid_uid,
             \`condition\`,
@@ -47,6 +48,7 @@ async function getAssetById(id) {
             asset_code,
             asset_name,
             category,
+            room,
             description,
             rfid_uid,
             \`condition\`,
@@ -67,6 +69,7 @@ async function createAsset({
     asset_code,
     asset_name,
     category = null,
+    room = null,
     description = null,
     rfid_uid = null,
     condition = null,
@@ -75,11 +78,11 @@ async function createAsset({
     const [result] = await pool.execute(
         `
         INSERT INTO assets
-            (asset_code, asset_name, category, description, rfid_uid, \`condition\`, status)
+            (asset_code, asset_name, category, room, description, rfid_uid, \`condition\`, status)
         VALUES
-            (?, ?, ?, ?, ?, ?, ?)
+            (?, ?, ?, ?, ?, ?, ?, ?)
         `,
-        [asset_code, asset_name, category, description, normalizeRfidUid(rfid_uid), condition, status]
+        [asset_code, asset_name, category, room, description, normalizeRfidUid(rfid_uid), condition, status]
     );
 
     return getAssetById(result.insertId);
@@ -89,6 +92,7 @@ async function updateAsset(id, {
     asset_code,
     asset_name,
     category = null,
+    room = null,
     description = null,
     rfid_uid = null,
     condition = null,
@@ -101,13 +105,14 @@ async function updateAsset(id, {
             asset_code = ?,
             asset_name = ?,
             category = ?,
+            room = ?,
             description = ?,
             rfid_uid = ?,
             \`condition\` = ?,
             status = ?
         WHERE id = ?
         `,
-        [asset_code, asset_name, category, description, normalizeRfidUid(rfid_uid), condition, status, id]
+        [asset_code, asset_name, category, room, description, normalizeRfidUid(rfid_uid), condition, status, id]
     );
 
     return getAssetById(id);

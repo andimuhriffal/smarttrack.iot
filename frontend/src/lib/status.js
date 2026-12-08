@@ -29,15 +29,19 @@ export function resultMeta(result) {
 // Izin berlaku hanya jika status 'disetujui' DAN sekarang berada di antara
 // valid_from dan valid_until. Aturan ini juga diterapkan backend saat scan RFID.
 export function isPermissionActive(p, now = new Date()) {
-  if (!p || p.status !== 'disetujui') return false
+  if (!p || p.status !== 'disetujui' || p.returned_at) return false
   const from = new Date(p.valid_from)
   const until = new Date(p.valid_until)
   return from <= now && now <= until
 }
 
-// Status tampilan: 'disetujui' yang sudah lewat valid_until tampil 'kedaluwarsa'.
+// Status tampilan: aset yang sudah dikembalikan tampil 'dikembalikan'
+// (menunggu verifikasi admin), setelah terverifikasi tampil 'selesai'.
+// 'disetujui' yang sudah lewat valid_until tampil 'kedaluwarsa'.
 export function permissionDisplayStatus(p, now = new Date()) {
   if (!p) return 'pending'
+  if (p.returned_at && !p.verified_at) return 'dikembalikan'
+  if (p.verified_at) return 'selesai'
   if (p.status === 'disetujui' && new Date(p.valid_until) < now) return 'kedaluwarsa'
   return p.status
 }
@@ -47,6 +51,8 @@ export const PERMISSION_META = {
   disetujui: { label: 'Disetujui', badge: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30' },
   ditolak: { label: 'Ditolak', badge: 'bg-red-500/15 text-red-300 ring-red-500/30' },
   kedaluwarsa: { label: 'Kedaluwarsa', badge: 'bg-zinc-500/20 text-zinc-300 ring-zinc-500/40' },
+  dikembalikan: { label: 'Dikembalikan', badge: 'bg-yellow-500/15 text-yellow-300 ring-yellow-500/30' },
+  selesai: { label: 'Selesai', badge: 'bg-zinc-500/15 text-zinc-300 ring-zinc-500/30' },
 }
 
 export function permissionMeta(status) {
@@ -71,4 +77,28 @@ export function displayUid(uid) {
   const n = normalizeUid(uid)
   if (!n) return '-'
   return n.match(/.{1,2}/g).join(':')
+}
+
+// --- Status aset ---
+// tersedia -> dipinjam -> menunggu_verifikasi -> tersedia | rusak
+// rusak -> perbaiki -> menunggu_verifikasi -> tersedia
+export const ASSET_STATUS_META = {
+  tersedia: { label: 'Tersedia', badge: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30', dot: 'bg-emerald-500' },
+  dipinjam: { label: 'Dipinjam', badge: 'bg-sky-500/15 text-sky-300 ring-sky-500/30', dot: 'bg-sky-500' },
+  menunggu_verifikasi: { label: 'Menunggu Verifikasi', badge: 'bg-yellow-500/15 text-yellow-300 ring-yellow-500/30', dot: 'bg-yellow-500' },
+  rusak: { label: 'Rusak', badge: 'bg-red-500/15 text-red-300 ring-red-500/30', dot: 'bg-red-500' },
+  perbaiki: { label: 'Perbaiki', badge: 'bg-violet-500/15 text-violet-300 ring-violet-500/30', dot: 'bg-violet-500' },
+}
+
+export function assetStatusMeta(status) {
+  return ASSET_STATUS_META[status] || { label: status, badge: 'bg-zinc-500/15 text-zinc-300 ring-zinc-500/30', dot: 'bg-zinc-400' }
+}
+
+// Transisi manual yang diizinkan (sama dengan aturan backend).
+export const ASSET_TRANSITIONS = {
+  tersedia: ['dipinjam', 'rusak'],
+  dipinjam: ['menunggu_verifikasi'],
+  menunggu_verifikasi: ['tersedia', 'rusak'],
+  rusak: ['perbaiki'],
+  perbaiki: ['menunggu_verifikasi'],
 }

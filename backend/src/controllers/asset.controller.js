@@ -1,5 +1,15 @@
 const assetModel = require('../models/asset.model');
-const ASSET_STATUSES = ['tersedia', 'keluar', 'rusak'];
+const assetStatusHistoryModel =
+    require('../models/assetStatusHistory.model');
+const {
+    ASSET_STATUSES,
+    canTransition,
+    transitionAssetStatus
+} = require('../utils/assetStatus');
+const { pool } = require('../config/database');
+
+const STATUS_MESSAGE =
+    'Status aset harus tersedia, dipinjam, menunggu_verifikasi, rusak, atau perbaiki';
 
 async function getAssets(req, res) {
     try {
@@ -50,6 +60,31 @@ async function getAssetById(req, res) {
     }
 }
 
+async function getAssetHistory(req, res) {
+    try {
+        const asset = await assetModel.getAssetById(req.params.id);
+        if (!asset) {
+            return res.status(404).json({
+                success: false,
+                message: 'Asset tidak ditemukan'
+            });
+        }
+        const history =
+            await assetStatusHistoryModel.getHistoryByAsset(req.params.id);
+        return res.status(200).json({
+            success: true,
+            message: 'Riwayat status aset berhasil diambil',
+            data: history
+        });
+    } catch (error) {
+        console.error('Get asset history error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Gagal mengambil riwayat status aset'
+        });
+    }
+}
+
 async function createAsset(req, res) {
     try {
         const assetData = req.body;
@@ -64,11 +99,18 @@ async function createAsset(req, res) {
         if (assetData.status && !ASSET_STATUSES.includes(assetData.status)) {
             return res.status(400).json({
                 success: false,
-                message: 'Status aset harus tersedia, keluar, atau rusak'
+                message: STATUS_MESSAGE
             });
         }
 
         const asset = await assetModel.createAsset(assetData);
+        await transitionAssetStatus(pool, {
+            assetId: asset.id,
+            fromStatus: null,
+            toStatus: asset.status,
+            changedBy: req.user.id,
+            reason: 'Aset dibuat'
+        }).catch(() => {});
 
         return res.status(201).json({
             success: true,
@@ -99,7 +141,7 @@ async function updateAsset(req, res) {
         if (assetData.status && !ASSET_STATUSES.includes(assetData.status)) {
             return res.status(400).json({
                 success: false,
-                message: 'Status aset harus tersedia, keluar, atau rusak'
+                message: STATUS_MESSAGE
             });
         }
 
@@ -112,16 +154,38 @@ async function updateAsset(req, res) {
             });
         }
 
+        // Perubahan status manual oleh admin tetap mengikuti aturan
+        // transisi, supaya status tidak melompat sembarangan.
+        if (assetData.status &&
+            assetData.status !== existingAsset.status &&
+            !canTransition(existingAsset.status, assetData.status)) {
+            return res.status(400).json({
+                success: false,
+                message: `Status tidak bisa berubah dari ${existingAsset.status.replace(/_/g, ' ')} ke ${assetData.status.replace(/_/g, ' ')}`
+            });
+        }
+
         const merged = {
             asset_code: assetData.asset_code ?? existingAsset.asset_code,
             asset_name: assetData.asset_name ?? existingAsset.asset_name,
             category: assetData.category ?? existingAsset.category,
+            room: assetData.room ?? existingAsset.room,
             description: assetData.description ?? existingAsset.description,
             rfid_uid: assetData.rfid_uid ?? existingAsset.rfid_uid,
             condition: assetData.condition ?? existingAsset.condition,
             status: assetData.status ?? existingAsset.status
         };
         const asset = await assetModel.updateAsset(id, merged);
+
+        if (merged.status !== existingAsset.status) {
+            await pool.execute(
+                `INSERT INTO asset_status_history
+                    (asset_id, from_status, to_status, changed_by, reason)
+                 VALUES (?, ?, ?, ?, ?)`,
+                [id, existingAsset.status, merged.status, req.user.id,
+                 'Diubah manual oleh admin']
+            );
+        }
 
         return res.status(200).json({
             success: true,
@@ -219,6 +283,7 @@ async function linkRfid(req, res) {
 module.exports = {
     getAssets,
     getAssetById,
+    getAssetHistory,
     createAsset,
     updateAsset,
     deleteAsset,

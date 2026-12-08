@@ -71,7 +71,7 @@ async function scan(req, res) {
     let reason = null;
     const [permissionRows] = await pool.execute(
         `SELECT id FROM asset_permissions
-         WHERE asset_id = ? AND status = 'disetujui'
+         WHERE asset_id = ? AND status = 'disetujui' AND returned_at IS NULL
            AND valid_from <= NOW() AND valid_until >= NOW()
          ORDER BY valid_until DESC LIMIT 1`,
         [asset.id]
@@ -81,7 +81,7 @@ async function scan(req, res) {
     } else {
         const [expiredRows] = await pool.execute(
             `SELECT id FROM asset_permissions
-             WHERE asset_id = ? AND status = 'disetujui' AND valid_until < NOW()
+             WHERE asset_id = ? AND status = 'disetujui' AND returned_at IS NULL AND valid_until < NOW()
              LIMIT 1`,
             [asset.id]
         );

@@ -14,7 +14,7 @@ async function getDashboardSummary(req, res) {
         );
         const [[permissions]] = await pool.execute(
             `SELECT
-                SUM(status = 'disetujui' AND valid_from <= NOW() AND valid_until >= NOW()) AS activePermissions,
+                SUM(status = 'disetujui' AND returned_at IS NULL AND valid_from <= NOW() AND valid_until >= NOW()) AS activePermissions,
                 SUM(status = 'pending') AS pendingPermissions
              FROM asset_permissions`
         );

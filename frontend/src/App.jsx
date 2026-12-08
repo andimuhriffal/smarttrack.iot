@@ -12,6 +12,7 @@ import Alarms from './pages/Alarms.jsx'
 import Reports from './pages/Reports.jsx'
 import Users from './pages/Users.jsx'
 import Settings from './pages/Settings.jsx'
+import Damages from './pages/Damages.jsx'
 
 export default function App() {
   return (
@@ -66,6 +67,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={['admin']}>
                 <Users />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/damages"
+            element={
+              <ProtectedRoute roles={['admin']}>
+                <Damages />
               </ProtectedRoute>
             }
           />

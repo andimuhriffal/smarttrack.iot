@@ -3,6 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link2, Nfc, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { assetsService, rfidService } from '../services/index.js'
+import { useAuth } from '../context/AuthContext.jsx'
+import { ASSET_TRANSITIONS, assetStatusMeta } from '../lib/status.js'
+import { AssetStatusBadge } from '../components/ui/Badge.jsx'
 import { apiErrorMessage } from '../services/api.js'
 import { displayUid } from '../lib/status.js'
 import PageHeader from '../components/ui/PageHeader.jsx'
@@ -13,19 +16,32 @@ import { EmptyState, ErrorState, Pagination, Spinner, TableShell } from '../comp
 
 const PAGE_SIZE = 8
 const CATEGORIES = ['Laptop', 'Monitor', 'Proyektor', 'Printer', 'Lainnya']
-const ASSET_STATUS_LABELS = {
-  tersedia: 'Tersedia',
-  keluar: 'Keluar',
-  rusak: 'Rusak',
-}
+// Ruangan yang umum ada di perusahaan, untuk pilihan dropdown aset.
+const ROOMS = [
+  'Ruang Direksi',
+  'Ruang Manajer',
+  'Ruang Kerja Staff',
+  'Ruang IT',
+  'Ruang Server',
+  'Ruang Rapat',
+  'Ruang HRD',
+  'Ruang Keuangan',
+  'Ruang Administrasi',
+  'Ruang Tamu',
+  'Ruang Arsip',
+  'Ruang Pelatihan',
+  'Gudang',
+]
 
-const emptyForm = { asset_code: '', asset_name: '', category: 'Laptop', rfid_uid: '', status: 'tersedia' }
+const emptyForm = { asset_code: '', asset_name: '', category: 'Laptop', room: '', rfid_uid: '', status: 'tersedia' }
 
 export default function Assets() {
+  const { isAdmin } = useAuth()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [search, setSearch] = useState('')
+  const [roomFilter, setRoomFilter] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [page, setPage] = useState(1)
 
@@ -50,18 +66,28 @@ export default function Assets() {
 
   const [deleteTarget, setDeleteTarget] = useState(null)
 
-  const load = useCallback(async (q) => {
-    setLoading(true)
-    setError(null)
+
+  const load = useCallback(async (q, silent = false) => {
+    if (!silent) {
+      setLoading(true)
+      setError(null)
+    }
     try {
       const data = await assetsService.listAssets({ search: q })
       setRows(data)
     } catch (e) {
-      setError(e)
+      if (!silent) setError(e)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [])
+
+  // Polling 5 detik: status aset sinkron antara halaman admin dan
+  // pemohon tanpa refresh manual.
+  useEffect(() => {
+    const id = setInterval(() => load(debouncedSearch, true), 5000)
+    return () => clearInterval(id)
+  }, [load, debouncedSearch])
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search), 300)
@@ -73,10 +99,18 @@ export default function Assets() {
     load(debouncedSearch)
   }, [debouncedSearch, load])
 
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const rooms = useMemo(
+    () => [...new Set(rows.map((a) => a.room).filter(Boolean))].sort(),
+    [rows],
+  )
+  const filteredRows = useMemo(
+    () => (roomFilter ? rows.filter((a) => a.room === roomFilter) : rows),
+    [rows, roomFilter],
+  )
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE))
   const pageRows = useMemo(
-    () => rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-    [rows, page],
+    () => filteredRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filteredRows, page],
   )
 
   const openAdd = () => {
@@ -92,6 +126,7 @@ export default function Assets() {
       asset_code: asset.asset_code,
       asset_name: asset.asset_name,
       category: asset.category,
+      room: asset.room || '',
       rfid_uid: asset.rfid_uid || '',
       status: asset.status,
     })
@@ -165,6 +200,7 @@ export default function Assets() {
         asset_code: form.asset_code.trim(),
         asset_name: form.asset_name.trim(),
         category: form.category,
+        room: form.room.trim() || null,
         rfid_uid: form.rfid_uid.trim() || null,
         status: form.status,
       }
@@ -230,27 +266,45 @@ export default function Assets() {
         }
       />
 
-      <div className="mb-4 flex max-w-sm items-center gap-2 rounded-xl border border-white/[0.08] bg-card px-3.5 py-2.5 transition-colors focus-within:border-teal-400/50 focus-within:ring-2 focus-within:ring-teal-400/20">
-        <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari kode, nama, kategori, atau UID..."
-          aria-label="Cari aset"
-          className="w-full bg-transparent text-sm text-slate-100 outline-none placeholder:text-slate-500"
-        />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="flex w-full max-w-sm items-center gap-2 rounded-xl border border-white/[0.08] bg-card px-3.5 py-2.5 transition-colors focus-within:border-teal-400/50 focus-within:ring-2 focus-within:ring-teal-400/20">
+          <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari kode, nama, kategori, ruangan, atau UID..."
+            aria-label="Cari aset"
+            className="w-full bg-transparent text-sm text-slate-100 outline-none placeholder:text-slate-500"
+          />
+        </div>
+        <select
+          value={roomFilter}
+          onChange={(e) => {
+            setRoomFilter(e.target.value)
+            setPage(1)
+          }}
+          aria-label="Filter ruangan"
+          className="rounded-xl border border-white/[0.08] bg-card px-3.5 py-2.5 text-sm text-slate-100 outline-none transition-colors focus:border-teal-400/50 focus:ring-2 focus:ring-teal-400/20"
+        >
+          <option value="">Semua Ruangan</option>
+          {rooms.map((room) => (
+            <option key={room} value={room}>
+              {room}
+            </option>
+          ))}
+        </select>
       </div>
 
       {loading ? (
         <Spinner label="Memuat aset..." />
       ) : error ? (
         <ErrorState message={error.message} onRetry={() => load(debouncedSearch)} />
-      ) : rows.length === 0 ? (
+      ) : filteredRows.length === 0 ? (
         <div className="card-lift rounded-2xl border border-white/[0.06] bg-card">
           <EmptyState
             title="Tidak ada aset"
-            description={search ? 'Tidak ada aset yang cocok dengan pencarian.' : 'Belum ada aset. Tambahkan aset pertama untuk mulai.'}
+            description={search || roomFilter ? 'Tidak ada aset yang cocok dengan pencarian atau ruangan.' : 'Belum ada aset. Tambahkan aset pertama untuk mulai.'}
             action={<Button onClick={openAdd}>Tambah Aset</Button>}
           />
         </div>
@@ -262,6 +316,7 @@ export default function Assets() {
                 <th className="px-4 py-3 font-medium">Kode</th>
                 <th className="px-4 py-3 font-medium">Nama Aset</th>
                 <th className="px-4 py-3 font-medium">Kategori</th>
+                <th className="px-4 py-3 font-medium">Ruangan</th>
                 <th className="px-4 py-3 font-medium">UID RFID</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Aksi</th>
@@ -273,6 +328,7 @@ export default function Assets() {
                   <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-100">{asset.asset_code}</td>
                   <td className="px-4 py-3 text-slate-300">{asset.asset_name}</td>
                   <td className="px-4 py-3 text-slate-400">{asset.category}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-slate-300">{asset.room || '—'}</td>
                   <td className="px-4 py-3">
                     {asset.rfid_uid ? (
                       <span className="font-mono text-xs text-slate-100">{displayUid(asset.rfid_uid)}</span>
@@ -281,15 +337,10 @@ export default function Assets() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                        asset.status === 'tersedia'
-                          ? 'bg-emerald-500/15 text-emerald-300'
-                          : 'bg-zinc-500/20 text-zinc-300'
-                      }`}
-                    >
-                      {ASSET_STATUS_LABELS[asset.status] || asset.status}
-                    </span>
+                    <AssetStatusBadge status={asset.status} />
+                    {asset.condition && (
+                      <p className="mt-1 text-xs text-slate-500">Kondisi: {asset.condition}</p>
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3">
                     <div className="flex items-center gap-1">
@@ -308,9 +359,10 @@ export default function Assets() {
               ))}
             </tbody>
           </TableShell>
-          <Pagination page={page} totalPages={totalPages} onPage={setPage} totalItems={rows.length} pageSize={PAGE_SIZE} />
+          <Pagination page={page} totalPages={totalPages} onPage={setPage} totalItems={filteredRows.length} pageSize={PAGE_SIZE} />
         </>
       )}
+
 
       {/* Modal tambah / ubah aset */}
       <Modal open={formOpen} onClose={closeForm} title={editing ? 'Ubah Aset' : 'Tambah Aset'}>
@@ -345,12 +397,31 @@ export default function Assets() {
             </Field>
             <Field label="Status" htmlFor="status">
               <Select id="status" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-                <option value="tersedia">Tersedia</option>
-                <option value="keluar">Keluar</option>
-                <option value="rusak">Rusak</option>
+                {(editing
+                  ? [editing.status, ...(ASSET_TRANSITIONS[editing.status] || [])]
+                  : ['tersedia', 'rusak']
+                ).map((st) => (
+                  <option key={st} value={st}>
+                    {assetStatusMeta(st).label}
+                  </option>
+                ))}
               </Select>
             </Field>
           </div>
+          <Field label="Ruangan" htmlFor="room" hint="Ruangan kantor tempat aset berada.">
+            <Select
+              id="room"
+              value={form.room}
+              onChange={(e) => setForm({ ...form, room: e.target.value })}
+            >
+              <option value="">— Pilih ruangan —</option>
+              {[...new Set([...ROOMS, ...(form.room ? [form.room] : [])])].map((room) => (
+                <option key={room} value={room}>
+                  {room}
+                </option>
+              ))}
+            </Select>
+          </Field>
           <Field
             label="UID RFID"
             htmlFor="rfid_uid"
@@ -433,6 +504,7 @@ export default function Assets() {
           </div>
         </form>
       </Modal>
+
 
       <ConfirmDialog
         open={!!deleteTarget}

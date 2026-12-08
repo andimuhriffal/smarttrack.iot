@@ -26,7 +26,7 @@ const char* WIFI_SSID = "rogphone";
 const char* WIFI_PASSWORD = "cyb3r4rt";
 
 // URL backend
-const char* BACKEND_URL = "http://10.159.238.35:5000/api";
+const char* BACKEND_URL = "http://192.168.1.36:5000/api";
 
 // Identitas perangkat
 const char* DEVICE_CODE = "DEV-GATE-01";

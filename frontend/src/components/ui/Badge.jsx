@@ -1,5 +1,5 @@
 import { AlertTriangle } from 'lucide-react'
-import { permissionDisplayStatus, permissionMeta, resultMeta } from '../../lib/status.js'
+import { assetStatusMeta, permissionDisplayStatus, permissionMeta, resultMeta } from '../../lib/status.js'
 
 export function ResultBadge({ result }) {
   const meta = resultMeta(result)
@@ -38,6 +38,18 @@ export function RoleBadge({ role }) {
       }`}
     >
       {role === 'admin' ? 'Admin' : 'Pemohon'}
+    </span>
+  )
+}
+
+export function AssetStatusBadge({ status }) {
+  const meta = assetStatusMeta(status)
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${meta.badge}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} aria-hidden />
+      {meta.label}
     </span>
   )
 }

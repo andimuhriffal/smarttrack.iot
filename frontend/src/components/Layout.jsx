@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
+  AlertTriangle,
   BellRing,
   Boxes,
   ClipboardCheck,
@@ -38,6 +39,7 @@ const NAV_GROUPS = [
       { to: '/monitoring', label: 'Monitoring', icon: Radar, roles: ['admin', 'pemohon'] },
       { to: '/alarms', label: 'Alarm', icon: BellRing, roles: ['admin'], badge: 'alarms' },
       { to: '/reports', label: 'Laporan', icon: FileText, roles: ['admin'] },
+      { to: '/damages', label: 'Riwayat Kerusakan', icon: AlertTriangle, roles: ['admin'] },
     ],
   },
   {

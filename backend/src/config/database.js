@@ -44,10 +44,11 @@ async function initSchema() {
             asset_code VARCHAR(50) NOT NULL UNIQUE,
             asset_name VARCHAR(150) NOT NULL,
             category VARCHAR(100) NULL,
+            room VARCHAR(100) NULL,
             description TEXT NULL,
             rfid_uid VARCHAR(50) NULL UNIQUE,
             \`condition\` VARCHAR(50) NULL,
-            status ENUM('tersedia', 'keluar', 'rusak') NOT NULL DEFAULT 'tersedia',
+            status ENUM('tersedia', 'dipinjam', 'menunggu_verifikasi', 'rusak', 'perbaiki') NOT NULL DEFAULT 'tersedia',
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         )
@@ -254,6 +255,116 @@ async function initSchema() {
             );
         }
     }
+
+    // --- Migrasi status aset realtime (2026-12-07) ---
+    // Status: tersedia, dipinjam, menunggu_verifikasi, rusak, perbaiki.
+    // Nilai lama 'keluar' dimigrasi ke 'dipinjam'. Data lama tidak dihapus.
+    {
+        const [col] = await pool.execute(
+            `SELECT COLUMN_TYPE AS type FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'assets'
+             AND COLUMN_NAME = 'status' LIMIT 1`
+        );
+        const type = col[0]?.type || '';
+        if (!type.includes('dipinjam')) {
+            await pool.execute(
+                `ALTER TABLE assets MODIFY COLUMN status
+                 ENUM('tersedia','keluar','dipinjam','menunggu_verifikasi','rusak','perbaiki')
+                 NOT NULL DEFAULT 'tersedia'`
+            );
+            await pool.execute(
+                "UPDATE assets SET status = 'dipinjam' WHERE status = 'keluar'"
+            );
+            await pool.execute(
+                `ALTER TABLE assets MODIFY COLUMN status
+                 ENUM('tersedia','dipinjam','menunggu_verifikasi','rusak','perbaiki')
+                 NOT NULL DEFAULT 'tersedia'`
+            );
+        }
+    }
+    // Kolom siklus pinjam-kembali pada asset_permissions.
+    {
+        const permissionColumns = {
+            borrowed_at: 'DATETIME NULL',
+            condition_before: 'VARCHAR(50) NULL',
+            returned_at: 'DATETIME NULL',
+            return_condition: 'VARCHAR(20) NULL',
+            damage_description: 'TEXT NULL',
+            verified_by: 'INT NULL',
+            verified_at: 'DATETIME NULL',
+            verification_note: 'TEXT NULL'
+        };
+        for (const [column, definition] of Object.entries(permissionColumns)) {
+            if (!(await hasColumn('asset_permissions', column))) {
+                await pool.execute(
+                    `ALTER TABLE asset_permissions ADD COLUMN ${column} ${definition}`
+                );
+            }
+        }
+    }
+    // Ruangan kantor tempat aset berada.
+    if (!(await hasColumn('assets', 'room'))) {
+        await pool.execute(
+            'ALTER TABLE assets ADD COLUMN room VARCHAR(100) NULL AFTER category'
+        );
+    }
+    // Riwayat kerusakan: mencatat peminjam terkait, tanggung jawab dari
+    // hasil pemeriksaan admin (bukan otomatis dari peminjam terakhir).
+    await pool.execute(`
+        CREATE TABLE IF NOT EXISTS asset_damages (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            asset_id INT NOT NULL,
+            permission_id INT NULL,
+            reported_by INT NULL,
+            condition_before VARCHAR(50) NULL,
+            condition_after VARCHAR(50) NULL,
+            damage_description TEXT NULL,
+            reported_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            inspection_result TEXT NULL,
+            inspected_by INT NULL,
+            inspected_at DATETIME NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'dilaporkan',
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            CONSTRAINT fk_damage_asset FOREIGN KEY (asset_id) REFERENCES assets (id) ON DELETE CASCADE,
+            CONSTRAINT fk_damage_permission FOREIGN KEY (permission_id) REFERENCES asset_permissions (id) ON DELETE SET NULL,
+            CONSTRAINT fk_damage_reported_by FOREIGN KEY (reported_by) REFERENCES users (id) ON DELETE SET NULL,
+            CONSTRAINT fk_damage_inspected_by FOREIGN KEY (inspected_by) REFERENCES users (id) ON DELETE SET NULL
+        )
+    `);
+    await pool.execute(`
+        CREATE TABLE IF NOT EXISTS asset_maintenances (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            asset_id INT NOT NULL,
+            damage_id INT NULL,
+            technician VARCHAR(100) NULL,
+            action_description TEXT NULL,
+            started_at DATETIME NULL,
+            finished_at DATETIME NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'berlangsung',
+            approved_by INT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            CONSTRAINT fk_maint_asset FOREIGN KEY (asset_id) REFERENCES assets (id) ON DELETE CASCADE,
+            CONSTRAINT fk_maint_damage FOREIGN KEY (damage_id) REFERENCES asset_damages (id) ON DELETE SET NULL,
+            CONSTRAINT fk_maint_approved_by FOREIGN KEY (approved_by) REFERENCES users (id) ON DELETE SET NULL
+        )
+    `);
+    await pool.execute(`
+        CREATE TABLE IF NOT EXISTS asset_status_history (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            asset_id INT NOT NULL,
+            from_status VARCHAR(30) NULL,
+            to_status VARCHAR(30) NOT NULL,
+            changed_by INT NULL,
+            reason VARCHAR(255) NULL,
+            reference_type VARCHAR(30) NULL,
+            reference_id INT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CONSTRAINT fk_history_asset FOREIGN KEY (asset_id) REFERENCES assets (id) ON DELETE CASCADE,
+            CONSTRAINT fk_history_changed_by FOREIGN KEY (changed_by) REFERENCES users (id) ON DELETE SET NULL
+        )
+    `);
 }
 
 module.exports = {

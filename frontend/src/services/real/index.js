@@ -8,6 +8,8 @@ import * as dashboard from './dashboard.js'
 import * as reports from './reports.js'
 import * as rfid from './rfid.js'
 import * as users from './users.js'
+import * as damages from './damages.js'
+import * as maintenances from './maintenances.js'
 
 export const authService = { login: auth.login, logout: auth.logout }
 export const assetsService = {
@@ -27,6 +29,19 @@ export const permissionsService = {
   createPermission: permissions.createPermission,
   approvePermission: permissions.approvePermission,
   rejectPermission: permissions.rejectPermission,
+  returnAsset: permissions.returnAsset,
+  verifyReturn: permissions.verifyReturn,
+}
+export const damagesService = {
+  listDamages: damages.listDamages,
+  inspectDamage: damages.inspectDamage,
+  repairDoneDamage: damages.repairDoneDamage,
+}
+export const maintenancesService = {
+  listMaintenances: maintenances.listMaintenances,
+  createMaintenance: maintenances.createMaintenance,
+  finishMaintenance: maintenances.finishMaintenance,
+  approveMaintenance: maintenances.approveMaintenance,
 }
 export const logsService = {
   listLogs: logs.listLogs,
