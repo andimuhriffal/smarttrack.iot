@@ -30,17 +30,6 @@ function CircuitBackground() {
     'M1440 620 H1360 V540',
     'M1230 900 V800 H1350',
   ]
-  const nodes = [
-    [1190, 110], [1050, 250], [1270, 300], [1130, 175], [1330, 150],
-    [1210, 520], [1090, 645], [1250, 725], [1310, 705], [1160, 825],
-    [1030, 785], [1350, 425], [1085, 135], [985, 825], [1360, 620],
-    [1230, 800], [1190, 250], [1270, 175], [1090, 770], [905, 785],
-  ]
-  const stars = [
-    [1010, 90], [1150, 330], [1300, 90], [1400, 220], [1080, 430],
-    [1240, 470], [1380, 780], [1180, 870], [960, 660], [1420, 860],
-    [1120, 60], [1290, 560], [1040, 840], [1360, 150], [1210, 210],
-  ]
   return (
     <svg
       className="pointer-events-none absolute inset-y-0 right-0 h-full w-[72%] opacity-70 [mask-image:linear-gradient(to_left,black_55%,transparent)]"
@@ -48,23 +37,20 @@ function CircuitBackground() {
       preserveAspectRatio="xMaxYMid slice"
       aria-hidden
     >
-      <g fill="none" stroke="#2dd4bf" strokeWidth="1.2" strokeOpacity="0.22">
+      <g fill="none" stroke="#29c2cf" strokeWidth="1.2" strokeOpacity="0.16">
         {traces.map((d) => (
           <path key={d} d={d} />
         ))}
       </g>
-      <g fill="#2dd4bf">
-        {nodes.map(([cx, cy], i) => (
-          <circle key={`n-${i}`} cx={cx} cy={cy} r="3.2" fillOpacity="0.5" />
+      <g fill="none" stroke="#29c2cf" strokeWidth="1.7" strokeOpacity="0.58">
+        {traces.map((d, i) => (
+          <path
+            key={`flow-${i}`}
+            d={d}
+            className="login-circuit-trace"
+            style={{ animationDelay: `${-(i % 6) * 0.7}s` }}
+          />
         ))}
-        {stars.map(([cx, cy], i) => (
-          <circle key={`s-${i}`} cx={cx} cy={cy} r="1.8" fillOpacity="0.65" />
-        ))}
-      </g>
-      <g fill="none" stroke="#2dd4bf" strokeOpacity="0.45">
-        <circle cx="1190" cy="250" r="7" />
-        <circle cx="1250" cy="605" r="7" />
-        <circle cx="1085" cy="240" r="6" />
       </g>
     </svg>
   )
@@ -73,13 +59,14 @@ function CircuitBackground() {
 // Ilustrasi chip RFID dengan cincin gelombang bercahaya.
 function RfidIllustration() {
   return (
-    <div className="relative mt-14 flex h-80 w-80 items-center justify-center" aria-hidden>
-      <div className="absolute h-72 w-72 rounded-full bg-teal-400/15 blur-3xl" />
-      <span className="absolute h-80 w-80 rounded-full border border-teal-300/15 bg-teal-400/[0.03]" />
-      <span className="absolute h-64 w-64 rounded-full border border-teal-300/20 bg-teal-400/[0.04]" />
-      <span className="absolute h-48 w-48 rounded-full border border-teal-300/25 bg-teal-400/[0.05]" />
-      <span className="absolute h-36 w-36 rounded-full border border-teal-300/30 bg-teal-400/[0.07]" />
-      <span className="absolute h-40 w-40 rounded-full border border-teal-300/40 motion-safe:animate-ping motion-safe:[animation-duration:3.5s]" />
+    <div className="relative mt-14 flex h-96 w-96 items-center justify-center" aria-hidden>
+      <div className="absolute h-80 w-80 rounded-full bg-teal-400/30 blur-3xl" />
+      <span className="absolute h-96 w-96 rounded-full border-4 border-teal-300/45 bg-teal-400/[0.06]" />
+      <span className="absolute h-80 w-80 rounded-full border-4 border-teal-300/55 bg-teal-400/[0.08]" />
+      <span className="absolute h-64 w-64 rounded-full border-4 border-teal-300/65 bg-teal-400/[0.1]" />
+      <span className="absolute h-48 w-48 rounded-full border-4 border-teal-300/70 bg-teal-400/[0.12]" />
+      <span className="absolute h-56 w-56 rounded-full border-4 border-teal-300/90 shadow-[0_0_32px_rgba(45,212,191,0.45)] motion-safe:animate-ping motion-safe:[animation-duration:3.2s]" />
+      <span className="absolute h-56 w-56 rounded-full border-4 border-teal-300/85 shadow-[0_0_32px_rgba(45,212,191,0.4)] motion-safe:animate-ping motion-safe:[animation-duration:3.2s] motion-safe:[animation-delay:1.6s]" />
       <div className="relative flex h-40 w-32 -rotate-12 flex-col items-center justify-center gap-2 rounded-[1.4rem] border border-teal-300/40 bg-gradient-to-br from-slate-800 to-slate-950 shadow-[0_24px_60px_rgba(45,212,191,0.28)]">
         <div className="pointer-events-none absolute inset-2.5 rounded-[1.1rem] border border-teal-300/25" />
         <span className="h-2.5 w-2.5 rounded-full bg-teal-300 shadow-[0_0_14px_rgba(45,212,191,0.95)]" />
@@ -117,24 +104,26 @@ export default function Login() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#04070f] text-slate-100">
+    <div className="relative min-h-screen overflow-hidden bg-[#e5e7eb] text-[#172033]">
       {/* Latar: pola sirkuit + cahaya lembut */}
       <CircuitBackground />
-      <div className="pointer-events-none absolute -left-40 top-1/3 h-[28rem] w-[28rem] rounded-full bg-teal-500/10 blur-3xl" aria-hidden />
-      <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl" aria-hidden />
+      <div className="pointer-events-none absolute -left-40 top-1/3 h-[28rem] w-[28rem] rounded-full bg-[#29c2cf]/10 blur-3xl" aria-hidden />
+      <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#29c2cf]/[0.08] blur-3xl" aria-hidden />
 
       {/* Logo pojok kiri atas */}
       <header className="absolute left-0 top-0 z-10 p-6 lg:p-10">
-        <img src={logo} alt="SmartTrack - Keamanan Aset RFID" className="h-12 w-auto lg:h-14" />
+        <div className="rounded-xl bg-[#0b1f3a] px-3 py-2 shadow-sm">
+          <img src={logo} alt="SmartTrack - Keamanan Aset RFID" className="h-10 w-auto lg:h-12" />
+        </div>
       </header>
 
       <div className="relative mx-auto grid min-h-screen w-full max-w-7xl lg:grid-cols-2">
         {/* Kiri: judul + ilustrasi RFID (desktop) */}
         <section className="hidden flex-col justify-center px-10 lg:flex">
-          <h1 className="max-w-lg text-5xl font-bold leading-[1.12] tracking-tight">
+          <h1 className="max-w-lg text-5xl font-bold leading-[1.12] tracking-tight text-[#14213d]">
             Pantau lebih cerdas. Kelola lebih efisien.
           </h1>
-          <p className="mt-4 max-w-md text-base leading-relaxed text-slate-400">
+          <p className="mt-4 max-w-md text-base leading-relaxed text-[#64748b]">
             Setiap aset yang melewati gerbang terbaca lewat RFID dan tercatat otomatis.
           </p>
           <RfidIllustration />
@@ -142,19 +131,19 @@ export default function Login() {
 
         {/* Kanan: kartu login kaca */}
         <section className="flex items-center justify-center px-4 pb-12 pt-28 sm:px-8 lg:py-10">
-          <div className="w-full max-w-md rounded-3xl border border-white/10 bg-white/[0.04] p-7 shadow-2xl shadow-black/50 backdrop-blur-xl sm:p-9">
-            <h2 className="text-2xl font-bold tracking-tight">Selamat datang kembali</h2>
-            <p className="mt-1.5 text-sm text-slate-400">
+          <div className="w-full max-w-md rounded-3xl border border-white/70 bg-white/30 p-7 shadow-[0_24px_70px_rgba(15,35,65,.14)] backdrop-blur-xl sm:p-9">
+            <h2 className="text-2xl font-bold tracking-tight text-[#172033]">Selamat datang kembali</h2>
+            <p className="mt-1.5 text-sm text-[#526176]">
               Masuk untuk membuka dashboard.
             </p>
 
             <form onSubmit={submit} className="mt-8 space-y-5">
               <div>
-                <label htmlFor="username" className="mb-2 block text-sm font-medium text-slate-200">
+                <label htmlFor="username" className="mb-2 block text-sm font-medium text-[#304058]">
                   Username
                 </label>
                 <div className="relative">
-                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#74839a]" aria-hidden />
                   <input
                     id="username"
                     type="text"
@@ -163,17 +152,17 @@ export default function Login() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/60 py-3 pl-11 pr-3.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-teal-400/60 focus:outline-none focus:ring-2 focus:ring-teal-400/25"
+                    className="w-full rounded-xl border border-slate-300/70 bg-white/40 py-3 pl-11 pr-3.5 text-sm text-[#243247] placeholder:text-[#77859a] transition focus:border-[#29c2cf] focus:bg-white/60 focus:outline-none focus:ring-4 focus:ring-[#29c2cf]/20"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-200">
+                <label htmlFor="password" className="mb-2 block text-sm font-medium text-[#304058]">
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#74839a]" aria-hidden />
                   <input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
@@ -182,13 +171,13 @@ export default function Login() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/60 py-3 pl-11 pr-11 text-sm text-slate-100 placeholder:text-slate-500 focus:border-teal-400/60 focus:outline-none focus:ring-2 focus:ring-teal-400/25"
+                    className="w-full rounded-xl border border-slate-300/70 bg-white/40 py-3 pl-11 pr-11 text-sm text-[#243247] placeholder:text-[#77859a] transition focus:border-[#29c2cf] focus:bg-white/60 focus:outline-none focus:ring-4 focus:ring-[#29c2cf]/20"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 hover:bg-white/10 hover:text-slate-200"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#68758a] hover:bg-slate-200/50 hover:text-[#172033]"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
                   </button>
@@ -196,7 +185,7 @@ export default function Login() {
               </div>
 
               {error && (
-                <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm font-medium text-red-300">
+                <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700">
                   {error}
                 </p>
               )}
@@ -204,7 +193,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={busy}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-300 to-cyan-500 px-4 py-3.5 text-sm font-semibold text-slate-950 shadow-lg shadow-teal-500/20 transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#36d7c3] to-[#238fc2] px-4 py-3.5 text-sm font-semibold text-[#06252b] shadow-lg shadow-cyan-500/25 transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#29c2cf] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy ? (
                   <>

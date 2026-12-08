@@ -47,12 +47,12 @@ export function permissionDisplayStatus(p, now = new Date()) {
 }
 
 export const PERMISSION_META = {
-  pending: { label: 'Pending', badge: 'bg-yellow-500/15 text-yellow-300 ring-yellow-500/30' },
-  disetujui: { label: 'Disetujui', badge: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30' },
+  pending: { label: 'Pending', badge: 'bg-amber-500/15 text-amber-300 ring-amber-500/30' },
+  disetujui: { label: 'Disetujui', badge: 'bg-sky-500/15 text-sky-300 ring-sky-500/30' },
   ditolak: { label: 'Ditolak', badge: 'bg-red-500/15 text-red-300 ring-red-500/30' },
-  kedaluwarsa: { label: 'Kedaluwarsa', badge: 'bg-zinc-500/20 text-zinc-300 ring-zinc-500/40' },
-  dikembalikan: { label: 'Dikembalikan', badge: 'bg-yellow-500/15 text-yellow-300 ring-yellow-500/30' },
-  selesai: { label: 'Selesai', badge: 'bg-zinc-500/15 text-zinc-300 ring-zinc-500/30' },
+  kedaluwarsa: { label: 'Kedaluwarsa', badge: 'bg-orange-500/15 text-orange-300 ring-orange-500/30' },
+  dikembalikan: { label: 'Dikembalikan', badge: 'bg-violet-500/15 text-violet-300 ring-violet-500/30' },
+  selesai: { label: 'Selesai', badge: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30' },
 }
 
 export function permissionMeta(status) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Plus,
   Radar,
   Search,
   Settings,
@@ -75,14 +76,14 @@ function SidebarContent({ onNavigate, alarmCount }) {
   })).filter((group) => group.items.length > 0)
 
   return (
-    <div className="flex h-full flex-col border-r border-white/[0.06] bg-panel text-slate-200">
+    <div className="flex h-full flex-col border-r border-white/10 bg-[#0b1f3a] text-white">
       <div className="px-5 pb-2 pt-6">
         <img src={logo} alt="SmartTrack - Keamanan Aset RFID" className="h-12 w-auto" />
       </div>
       <nav className="nice-scroll flex-1 overflow-y-auto px-3 pb-4" aria-label="Menu utama">
         {groups.map((group) => (
           <div key={group.label} className="mt-5 first:mt-3">
-            <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
               {group.label}
             </p>
             {group.items.map((item) => (
@@ -93,8 +94,8 @@ function SidebarContent({ onNavigate, alarmCount }) {
                 className={({ isActive }) =>
                   `mb-0.5 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
                     isActive
-                      ? 'bg-teal-400/10 text-teal-300 ring-1 ring-inset ring-teal-400/20'
-                      : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100'
+                      ? 'bg-white/10 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,.05)]'
+                      : 'text-white/60 hover:bg-white/[0.06] hover:text-white'
                   }`
                 }
               >
@@ -113,13 +114,14 @@ function SidebarContent({ onNavigate, alarmCount }) {
       <div className="px-4 pb-5 pt-2">
         <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3.5">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-slate-200">Prototipe pelatihan</p>
+            <p className="text-xs font-semibold text-white">Kondisi sistem</p>
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
             </span>
           </div>
-          <p className="mt-0.5 text-[11px] text-slate-500">Terhubung ke backend API</p>
+          <p className="mt-1 text-[10px] font-semibold tracking-wide text-emerald-300">NORMAL</p>
+          <p className="mt-1 text-[11px] text-white/45">Terhubung ke backend API</p>
         </div>
       </div>
     </div>
@@ -130,9 +132,21 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [alarmCount, setAlarmCount] = useState(0)
   const [query, setQuery] = useState('')
+  const searchInputRef = useRef(null)
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+
+  useEffect(() => {
+    const handleShortcut = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        searchInputRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', handleShortcut)
+    return () => window.removeEventListener('keydown', handleShortcut)
+  }, [])
 
   // Badge alarm = pelanggaran hari ini (admin saja), diperbarui berkala.
   useEffect(() => {
@@ -173,9 +187,9 @@ export default function Layout() {
     : 'Dashboard'
 
   return (
-    <div className="flex h-screen overflow-hidden bg-ink">
+    <div className="flex h-screen overflow-hidden bg-[#f4f6f9] text-[#172033]">
       {/* Sidebar desktop */}
-      <aside className="hidden w-64 shrink-0 lg:block">
+      <aside className="hidden w-[248px] shrink-0 lg:block">
         <SidebarContent alarmCount={alarmCount} />
       </aside>
 
@@ -183,7 +197,7 @@ export default function Layout() {
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} aria-hidden />
-          <aside className="absolute inset-y-0 left-0 w-64">
+          <aside className="absolute inset-y-0 left-0 w-[248px]">
             <SidebarContent onNavigate={() => setSidebarOpen(false)} alarmCount={alarmCount} />
           </aside>
           <button
@@ -198,40 +212,60 @@ export default function Layout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-white/[0.06] bg-panel/80 px-4 backdrop-blur sm:px-6">
+        <header className="flex h-[68px] shrink-0 items-center gap-3 border-b border-[#e1e6ef] bg-white/95 px-4 backdrop-blur-xl sm:px-6">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
             aria-label="Buka menu"
-            className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-white/[0.05] hover:text-white lg:hidden"
+            className="rounded-xl p-2 text-[#64748b] transition-colors hover:bg-[#f1f5f9] hover:text-[#14213d] lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
 
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
-            <span className="hidden text-slate-500 sm:inline">SmartTrack</span>
-            <span className="hidden text-slate-600 sm:inline" aria-hidden>/</span>
-            <span className="font-semibold text-slate-100">{currentPage}</span>
+            <span className="hidden text-[#7b879a] sm:inline">SmartTrack</span>
+            <span className="hidden text-[#c2cbd8] sm:inline" aria-hidden>/</span>
+            <span className="font-semibold text-[#172033]">{currentPage}</span>
           </nav>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <form onSubmit={handleSearch} className="relative hidden md:block" role="search">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
+            <form onSubmit={handleSearch} className="relative hidden w-full max-w-[360px] md:block" role="search">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8390a4]" aria-hidden />
               <input
+                ref={searchInputRef}
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari UID atau nama aset..."
-                aria-label="Cari UID atau nama aset"
-                className="w-56 rounded-xl border border-white/[0.08] bg-ink py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 transition-all focus:w-72 focus:border-teal-400/50 focus:outline-none focus:ring-2 focus:ring-teal-400/20 xl:w-64"
+                placeholder="Cari kode aset, peminjam, atau lokasi..."
+                aria-label="Cari kode aset, peminjam, atau lokasi"
+                className="h-10 w-full rounded-lg border border-[#dce2ea] bg-[#f8f9fb] py-2 pl-10 pr-14 text-xs text-[#243247] placeholder:text-[#8994a5] transition-all focus:border-[#6a9cf5] focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10"
               />
+              <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-[#dfe4e1] bg-[#f6f7f6] px-1.5 py-0.5 text-[9px] text-[#829089]">⌘ K</kbd>
             </form>
 
+            <button
+              type="button"
+              onClick={() => navigate(isAdmin ? '/alarms' : '/monitoring')}
+              aria-label={isAdmin ? 'Buka alarm' : 'Buka monitoring'}
+              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#dce2df] bg-white text-[#53625b] transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <BellRing className="h-[18px] w-[18px]" aria-hidden />
+              {alarmCount > 0 && isAdmin && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ef8354] ring-2 ring-white" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(isAdmin ? '/damages' : '/permissions')}
+              className="ml-1 inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#29c2cf] px-3 text-xs font-semibold text-[#06252b] shadow-[0_6px_16px_rgba(41,194,207,.24)] transition hover:-translate-y-0.5 hover:bg-[#20aab6] md:px-4"
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              <span className="hidden sm:inline">{isAdmin ? 'Riwayat kerusakan' : 'Ajukan peminjaman'}</span>
+            </button>
+
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${
+              className={`hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset sm:inline-flex ${
                 isAdmin
-                  ? 'bg-teal-400/10 text-teal-300 ring-teal-400/25'
-                  : 'bg-sky-400/10 text-sky-300 ring-sky-400/25'
+                  ? 'bg-[#edf3ff] text-[#2559ad] ring-[#d8e6ff]'
+                  : 'bg-[#eef6ff] text-[#366891] ring-[#d9eafb]'
               }`}
               title={user?.name || ''}
             >
@@ -243,7 +277,7 @@ export default function Layout() {
               type="button"
               onClick={handleLogout}
               title="Keluar"
-              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-white/[0.05] hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-medium text-[#68758a] transition-colors hover:bg-[#f1f5f9] hover:text-[#172033]"
             >
               <LogOut className="h-4 w-4" />
               <span className="hidden md:inline">Keluar</span>
@@ -251,8 +285,8 @@ export default function Layout() {
           </div>
         </header>
 
-        <main className="nice-scroll flex-1 overflow-y-auto">
-          <div key={location.pathname} className="fade-up mx-auto w-full max-w-[1440px] p-4 sm:p-6 lg:p-8">
+        <main className="app-content nice-scroll flex-1 overflow-y-auto bg-[#f4f6f9]">
+          <div key={location.pathname} className="fade-up mx-auto w-full max-w-[1480px] p-5 sm:p-6 lg:p-8">
             <Outlet />
           </div>
         </main>

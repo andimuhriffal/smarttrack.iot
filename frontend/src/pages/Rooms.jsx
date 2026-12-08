@@ -303,9 +303,12 @@ export default function Rooms() {
                   {Number(room.capacity) > 0 && <p className="flex items-center gap-2"><Users className="h-4 w-4 shrink-0" />Kapasitas {room.capacity} orang</p>}
                   {room.facilities && <p className="line-clamp-2 text-xs text-slate-500">{room.facilities}</p>}
                   {activeRequest && (
-                    <p className="rounded-lg bg-amber-400/[0.06] px-3 py-2 text-xs text-amber-200">
-                      {activeRequest.event_name} · {activeRequest.requester_name}
-                    </p>
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+                      <p className="text-sm font-semibold text-[#704300]">{activeRequest.event_name}</p>
+                      <p className="mt-0.5 text-xs font-medium text-[#765f3e]">
+                        Digunakan oleh {activeRequest.requester_name || 'Pemohon'}
+                      </p>
+                    </div>
                   )}
                 </div>
                 {!isAdmin && (

@@ -6,8 +6,8 @@ export async function listDamages() {
   return unwrapList(data)
 }
 
-export async function inspectDamage(id, { inspection_result }) {
-  const { data } = await api.put(`/damages/${id}/inspect`, { inspection_result })
+export async function inspectDamage(id, payload) {
+  const { data } = await api.put(`/damages/${id}/inspect`, payload)
   return unwrapObject(data)
 }
 

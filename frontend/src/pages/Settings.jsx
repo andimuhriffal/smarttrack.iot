@@ -120,14 +120,14 @@ export default function Settings() {
               </div>
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Button variant="danger" onClick={() => setConfirmType('violations')} disabled={violations === 0}>
+              <Button variant="primary" onClick={() => setConfirmType('violations')} disabled={violations === 0}>
                 <Trash2 className="h-4 w-4" /> Hapus Log Pelanggaran
               </Button>
               <Button variant="danger" onClick={() => setConfirmType('all')} disabled={total === 0}>
                 <Trash2 className="h-4 w-4" /> Hapus Semua Log
               </Button>
             </div>
-            <p className="mt-3 flex items-start gap-1.5 text-xs text-amber-300/90">
+            <p className="mt-3 flex items-start gap-1.5 text-xs text-[#111827]">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               Menghapus log juga menghilangkan alarm yang berasal dari log tersebut di halaman Alarm dan Monitoring.
             </p>

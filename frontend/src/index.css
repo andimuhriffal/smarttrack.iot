@@ -16,10 +16,10 @@ body,
 }
 
 body {
-  color-scheme: dark;
+  color-scheme: light;
   font-family: var(--font-sans);
-  background-color: #05080f;
-  color: #f1f5f9;
+  background-color: #f4f6f9;
+  color: #172033;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -73,6 +73,103 @@ body {
   animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+/* Light application surfaces while retaining existing component utilities. */
+.app-content .bg-card,
+.app-content .bg-card2,
+.app-content .bg-ink {
+  background-color: #fff;
+}
+
+.app-content [class*='bg-white/'] {
+  background-color: #f6f8fb;
+}
+
+.app-content [class*='border-white/'] {
+  border-color: #e1e6ef;
+}
+
+.app-content .text-slate-50,
+.app-content .text-slate-100 {
+  color: #172033;
+}
+
+.app-content .text-slate-200 {
+  color: #304058;
+}
+
+.app-content .text-slate-300 {
+  color: #4b5b72;
+}
+
+.app-content .text-slate-400 {
+  color: #68758a;
+}
+
+.app-content .text-slate-500,
+.app-content .text-slate-600 {
+  color: #8793a7;
+}
+
+.app-content .text-teal-300,
+.app-content .text-teal-400 {
+  color: #167c79;
+}
+
+.app-content .text-sky-300 {
+  color: #2874a5;
+}
+
+.app-content .text-emerald-300,
+.app-content .text-emerald-400 {
+  color: #39724f;
+}
+
+.app-content .text-red-300,
+.app-content .text-red-400 {
+  color: #a83e46;
+}
+
+.app-content .text-yellow-300,
+.app-content .text-amber-300 {
+  color: #98621b;
+}
+
+.app-content .text-orange-300 {
+  color: #a45b23;
+}
+
+.app-content .text-violet-300,
+.app-content .text-violet-400 {
+  color: #6740a0;
+}
+
+.app-content .text-zinc-300,
+.app-content .text-zinc-400 {
+  color: #586477;
+}
+
+.app-content .card-lift:hover {
+  border-color: rgba(47, 111, 237, 0.28);
+  box-shadow:
+    0 18px 40px -18px rgba(15, 35, 65, 0.18),
+    0 0 0 1px rgba(47, 111, 237, 0.05);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card-lift {
     transition: none;
@@ -83,6 +180,11 @@ body {
   .fade-up {
     animation: none;
   }
+  .animate-rise {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* ===== Halaman login — tema IoT / RFID (tenang) ===== */
@@ -92,8 +194,24 @@ body {
 
 .animate-radar-sweep { animation: radar-sweep 6s linear infinite; }
 
+@keyframes login-circuit-flow {
+  to { stroke-dashoffset: -280; }
+}
+
+.login-circuit-trace {
+  stroke-dasharray: 60 220;
+  filter: drop-shadow(0 0 2px rgba(41, 194, 207, 0.35));
+  animation: login-circuit-flow 5.5s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-radar-sweep {
+  .animate-radar-sweep,
+  .login-circuit-trace {
     animation: none;
+  }
+  .login-circuit-trace {
+    stroke-dasharray: none;
+    stroke-opacity: 0.22;
+    filter: none;
   }
 }
