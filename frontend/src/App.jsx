@@ -7,7 +7,6 @@ import Dashboard from './pages/Dashboard.jsx'
 import Assets from './pages/Assets.jsx'
 import Devices from './pages/Devices.jsx'
 import Permissions from './pages/Permissions.jsx'
-import Monitoring from './pages/Monitoring.jsx'
 import Alarms from './pages/Alarms.jsx'
 import Reports from './pages/Reports.jsx'
 import Users from './pages/Users.jsx'
@@ -47,9 +46,10 @@ export default function App() {
             }
           />
           <Route path="/permissions" element={<Permissions />} />
-          <Route path="/rooms" element={<Rooms />} />
+          <Route path="/rooms" element={<Rooms variant="all" />} />
+          <Route path="/rooms-bersama" element={<Rooms variant="bookable" />} />
+          <Route path="/rooms-khusus" element={<Rooms variant="restricted" />} />
           <Route path="/room-requests" element={<RoomRequests />} />
-          <Route path="/monitoring" element={<Monitoring />} />
           <Route
             path="/alarms"
             element={

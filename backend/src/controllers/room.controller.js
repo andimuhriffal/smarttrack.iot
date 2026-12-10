@@ -1,11 +1,26 @@
 const roomModel = require('../models/room.model');
 
+const ROOM_TYPES = ['operasional', 'bersama'];
+const ROOM_STATUSES = ['available', 'occupied', 'reserved', 'maintenance', 'restricted'];
+
 function roomPayload(body) {
+    const roomType = ROOM_TYPES.includes(body.room_type) ? body.room_type : 'bersama';
+    // Ruangan operasional tetap tidak pernah dapat dipinjam.
+    const isBookable = roomType === 'operasional'
+        ? 0
+        : (body.is_bookable === undefined ? 1 : (body.is_bookable ? 1 : 0));
     return {
+        room_code: String(body.room_code || '').trim() || null,
         room_name: String(body.room_name || '').trim(),
+        building: String(body.building || '').trim() || null,
+        floor: String(body.floor || '').trim() || null,
         location: String(body.location || '').trim() || null,
+        room_type: roomType,
+        description: String(body.description || '').trim() || null,
+        is_bookable: isBookable,
         capacity: Number(body.capacity),
-        facilities: String(body.facilities || '').trim() || null
+        facilities: String(body.facilities || '').trim() || null,
+        status: ROOM_STATUSES.includes(body.status) ? body.status : 'available'
     };
 }
 
@@ -23,6 +38,20 @@ async function getRooms(req, res) {
     }
 }
 
+async function getRoomDetail(req, res) {
+    try {
+        const room = await roomModel.getRoomById(req.params.id);
+        if (!room) {
+            return res.status(404).json({ success: false, message: 'Ruangan tidak ditemukan' });
+        }
+        const assets = await roomModel.getRoomAssets(req.params.id);
+        return res.status(200).json({ success: true, data: { ...room, assets } });
+    } catch (error) {
+        console.error('Get room detail error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal mengambil detail ruangan' });
+    }
+}
+
 async function createRoom(req, res) {
     const room = roomPayload(req.body);
     if (!validRoom(room)) {
@@ -36,7 +65,7 @@ async function createRoom(req, res) {
         return res.status(201).json({ success: true, data: created });
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({ success: false, message: 'Nama ruangan sudah terdaftar' });
+            return res.status(409).json({ success: false, message: 'Nama atau kode ruangan sudah terdaftar' });
         }
         console.error('Create room error:', error);
         return res.status(500).json({ success: false, message: 'Gagal menambahkan ruangan' });
@@ -60,7 +89,7 @@ async function updateRoom(req, res) {
         return res.status(200).json({ success: true, data: updated });
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({ success: false, message: 'Nama ruangan sudah terdaftar' });
+            return res.status(409).json({ success: false, message: 'Nama atau kode ruangan sudah terdaftar' });
         }
         console.error('Update room error:', error);
         return res.status(500).json({ success: false, message: 'Gagal memperbarui ruangan' });
@@ -124,7 +153,7 @@ async function createRequest(req, res) {
         if (error.code === 'ROOM_NOT_FOUND') {
             return res.status(404).json({ success: false, message: error.message });
         }
-        if (error.code === 'ROOM_NOT_AVAILABLE') {
+        if (['ROOM_NOT_AVAILABLE', 'ROOM_NOT_BOOKABLE', 'ROOM_SCHEDULE_CONFLICT'].includes(error.code)) {
             return res.status(409).json({ success: false, message: error.message });
         }
         console.error('Create room request error:', error);
@@ -150,7 +179,7 @@ async function decideRequest(req, res) {
         );
         return res.status(200).json({ success: true, message: 'Permintaan berhasil diproses' });
     } catch (error) {
-        if (['ROOM_REQUEST_NOT_FOUND', 'ROOM_REQUEST_NOT_PENDING', 'ROOM_NOT_AVAILABLE'].includes(error.code)) {
+        if (['ROOM_REQUEST_NOT_FOUND', 'ROOM_REQUEST_NOT_PENDING', 'ROOM_NOT_AVAILABLE', 'ROOM_NOT_BOOKABLE', 'ROOM_SCHEDULE_CONFLICT'].includes(error.code)) {
             const status = error.code === 'ROOM_REQUEST_NOT_FOUND' ? 404 : 409;
             return res.status(status).json({ success: false, message: error.message });
         }
@@ -175,6 +204,7 @@ async function completeRequest(req, res) {
 
 module.exports = {
     getRooms,
+    getRoomDetail,
     createRoom,
     updateRoom,
     deleteRoom,

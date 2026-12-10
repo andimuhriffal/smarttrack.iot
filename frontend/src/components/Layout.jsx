@@ -5,15 +5,15 @@ import {
   BellRing,
   Boxes,
   CalendarDays,
+  ChevronDown,
   ClipboardCheck,
   Cpu,
   DoorOpen,
+  Lock,
   FileText,
   LayoutDashboard,
   LogOut,
   Menu,
-  Plus,
-  Radar,
   Search,
   Settings,
   ShieldCheck,
@@ -33,7 +33,7 @@ const NAV_GROUPS = [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'pemohon'] },
       { to: '/assets', label: 'Manajemen Aset', icon: Boxes, roles: ['admin'] },
       { to: '/devices', label: 'Perangkat', icon: Cpu, roles: ['admin'] },
-      { to: '/permissions', label: 'Manajemen Izin', icon: ClipboardCheck, roles: ['admin', 'pemohon'] },
+      { to: '/permissions', label: 'Manajemen Izin', adminLabel: 'Manajemen Izin', userLabel: 'Ajukan Izin Peminjaman', icon: ClipboardCheck, roles: ['admin', 'pemohon'] },
     ],
   },
   {
@@ -42,10 +42,19 @@ const NAV_GROUPS = [
       {
         to: '/rooms',
         label: 'Ruangan',
-        adminLabel: 'Manajemen Ruangan',
         userLabel: 'Ruangan',
         icon: DoorOpen,
-        roles: ['admin', 'pemohon'],
+        roles: ['pemohon'],
+      },
+      {
+        label: 'Ruangan',
+        icon: DoorOpen,
+        roles: ['admin'],
+        children: [
+          { to: '/rooms', label: 'Manajemen Ruangan', icon: DoorOpen },
+          { to: '/rooms-bersama', label: 'Ruangan Bersama', icon: DoorOpen },
+          { to: '/rooms-khusus', label: 'Ruangan Khusus', icon: Lock },
+        ],
       },
       {
         to: '/room-requests',
@@ -60,7 +69,6 @@ const NAV_GROUPS = [
   {
     label: 'Operasional',
     items: [
-      { to: '/monitoring', label: 'Monitoring', icon: Radar, roles: ['admin', 'pemohon'] },
       { to: '/alarms', label: 'Alarm', icon: BellRing, roles: ['admin'], badge: 'alarms' },
       { to: '/reports', label: 'Laporan', icon: FileText, roles: ['admin'] },
       { to: '/damages', label: 'Riwayat Kerusakan', icon: AlertTriangle, roles: ['admin'] },
@@ -75,10 +83,12 @@ const NAV_GROUPS = [
   },
 ]
 
-const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items)
+const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items.flatMap((item) => item.children || [item]))
 
 function SidebarContent({ onNavigate, alarmCount }) {
   const { user } = useAuth()
+  const location = useLocation()
+  const [roomsOpen, setRoomsOpen] = useState(() => location.pathname.startsWith('/rooms'))
   const groups = NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter((item) => item.roles.includes(user?.role)),
@@ -95,7 +105,46 @@ function SidebarContent({ onNavigate, alarmCount }) {
             <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
               {group.label}
             </p>
-            {group.items.map((item) => (
+            {group.items.map((item) => item.children ? (
+              <div key={item.label}>
+                <button
+                  type="button"
+                  onClick={() => setRoomsOpen((open) => !open)}
+                  aria-expanded={roomsOpen}
+                  className={`mb-0.5 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
+                    location.pathname.startsWith('/rooms')
+                      ? 'bg-white/10 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,.05)]'
+                      : 'text-white/60 hover:bg-white/[0.06] hover:text-white'
+                  }`}
+                >
+                  <item.icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+                  <span className="flex-1 text-left">{item.label}</span>
+                  <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 ${roomsOpen ? 'rotate-180' : ''}`} aria-hidden />
+                </button>
+                {roomsOpen && (
+                  <div className="mb-1 ml-[27px] border-l border-white/10 pl-2">
+                    {item.children.map((child) => (
+                      <NavLink
+                        key={child.to}
+                        to={child.to}
+                        end
+                        onClick={onNavigate}
+                        className={({ isActive }) =>
+                          `mb-0.5 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 ${
+                            isActive
+                              ? 'bg-white/10 text-white'
+                              : 'text-white/60 hover:bg-white/[0.06] hover:text-white'
+                          }`
+                        }
+                      >
+                        <child.icon className="h-4 w-4 shrink-0" aria-hidden />
+                        <span className="flex-1">{child.label}</span>
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -186,7 +235,7 @@ export default function Layout() {
   const handleSearch = (e) => {
     e.preventDefault()
     const q = query.trim()
-    navigate(q ? `/monitoring?q=${encodeURIComponent(q)}` : '/monitoring')
+    navigate(q ? `/assets?q=${encodeURIComponent(q)}` : '/assets')
   }
 
   const isAdmin = user?.role === 'admin'
@@ -254,23 +303,13 @@ export default function Layout() {
 
             <button
               type="button"
-              onClick={() => navigate(isAdmin ? '/alarms' : '/monitoring')}
-              aria-label={isAdmin ? 'Buka alarm' : 'Buka monitoring'}
+              onClick={() => navigate(isAdmin ? '/alarms' : '/permissions')}
+              aria-label={isAdmin ? 'Buka alarm' : 'Buka peminjaman'}
               className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#dce2df] bg-white text-[#53625b] transition hover:-translate-y-0.5 hover:shadow-md"
             >
               <BellRing className="h-[18px] w-[18px]" aria-hidden />
               {alarmCount > 0 && isAdmin && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ef8354] ring-2 ring-white" />}
             </button>
-            {!isAdmin && (
-              <button
-                type="button"
-                onClick={() => navigate('/permissions')}
-                className="ml-1 inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#29c2cf] px-3 text-xs font-semibold text-[#06252b] shadow-[0_6px_16px_rgba(41,194,207,.24)] transition hover:-translate-y-0.5 hover:bg-[#20aab6] md:px-4"
-              >
-                <Plus className="h-4 w-4" aria-hidden />
-                <span className="hidden sm:inline">Ajukan peminjaman</span>
-              </button>
-            )}
 
             <span
               className={`hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset sm:inline-flex ${

@@ -5,6 +5,11 @@ export async function listRooms() {
   return unwrapList(data)
 }
 
+export async function getRoomDetail(id) {
+  const { data } = await api.get(`/rooms/${id}`)
+  return unwrapObject(data)
+}
+
 export async function createRoom(payload) {
   const { data } = await api.post('/rooms', payload)
   return unwrapObject(data)

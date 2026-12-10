@@ -12,7 +12,7 @@ import {
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext.jsx'
 import { apiErrorMessage } from '../services/api.js'
-import logo from '../assets/logo.png'
+import logo from '../assets/logo-light.png'
 
 // Pola sirkuit dekoratif di latar (kanan + bawah), memudar ke kiri.
 function CircuitBackground() {
@@ -112,9 +112,7 @@ export default function Login() {
 
       {/* Logo pojok kiri atas */}
       <header className="absolute left-0 top-0 z-10 p-6 lg:p-10">
-        <div className="rounded-xl bg-[#0b1f3a] px-3 py-2 shadow-sm">
-          <img src={logo} alt="SmartTrack - Keamanan Aset RFID" className="h-10 w-auto lg:h-12" />
-        </div>
+        <img src={logo} alt="SmartTrack - Keamanan Aset RFID" className="h-10 w-auto lg:h-12" />
       </header>
 
       <div className="relative mx-auto grid min-h-screen w-full max-w-7xl lg:grid-cols-2">

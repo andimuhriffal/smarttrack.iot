@@ -129,7 +129,7 @@ export default function Settings() {
             </div>
             <p className="mt-3 flex items-start gap-1.5 text-xs text-[#111827]">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              Menghapus log juga menghilangkan alarm yang berasal dari log tersebut di halaman Alarm dan Monitoring.
+              Menghapus log juga menghilangkan alarm yang berasal dari log tersebut di halaman Alarm.
             </p>
           </section>
         </div>

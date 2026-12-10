@@ -320,7 +320,7 @@ async function initSchema() {
     }
 
     // --- Migrasi status aset realtime (2026-12-07) ---
-    // Status: tersedia, dipinjam, menunggu_verifikasi, rusak, perbaiki.
+    // Status: tersedia, dipinjam, menunggu_verifikasi, rusak, Perbaikan.
     // Nilai lama 'keluar' dimigrasi ke 'dipinjam'. Data lama tidak dihapus.
     {
         const [col] = await pool.execute(
@@ -430,6 +430,101 @@ async function initSchema() {
             );
         }
     }
+    // Modul Manajemen Ruangan: kategori, izin pinjam, gedung/lantai,
+    // status lima nilai, dan relasi aset -> ruangan.
+    const roomExtraColumns = {
+        room_code: 'VARCHAR(50) NULL',
+        building: 'VARCHAR(100) NULL',
+        floor: 'VARCHAR(50) NULL',
+        room_type: "ENUM('operasional', 'bersama', 'fleksibel') NOT NULL DEFAULT 'bersama'",
+        description: 'TEXT NULL',
+        is_bookable: 'TINYINT(1) NOT NULL DEFAULT 1'
+    };
+    for (const [column, definition] of Object.entries(roomExtraColumns)) {
+        if (!(await hasColumn('rooms', column))) {
+            await pool.execute(`ALTER TABLE rooms ADD COLUMN ${column} ${definition}`);
+        }
+    }
+    await pool.execute(
+        'UPDATE rooms SET room_code = asset_code WHERE room_code IS NULL OR room_code = \'\''
+    );
+    // Status ruangan: tersedia/terpakai -> available/occupied/reserved/
+    // maintenance/restricted. Perluas ENUM, konversi, lalu persempit.
+    await pool.execute(
+        `ALTER TABLE rooms MODIFY COLUMN status
+         ENUM('tersedia','terpakai','available','occupied','reserved','maintenance','restricted')
+         NOT NULL DEFAULT 'available'`
+    );
+    await pool.execute("UPDATE rooms SET status = 'available' WHERE status = 'tersedia'");
+    await pool.execute("UPDATE rooms SET status = 'occupied' WHERE status = 'terpakai'");
+    await pool.execute(
+        `ALTER TABLE rooms MODIFY COLUMN status
+         ENUM('available','occupied','reserved','maintenance','restricted')
+         NOT NULL DEFAULT 'available'`
+    );
+    const [classifyMigration] = await pool.execute(
+        'SELECT migration_key FROM schema_migrations WHERE migration_key = ? LIMIT 1',
+        ['classify_rooms_v1']
+    );
+    if (classifyMigration.length === 0) {
+        // Ruangan operasional tetap: tidak dapat dipinjam (restricted).
+        await pool.execute(
+            `UPDATE rooms
+             SET room_type = 'operasional', is_bookable = 0,
+                 status = IF(status = 'occupied', 'occupied', 'restricted')
+             WHERE room_name IN ('Ruang Direksi','Ruang Manajer','Ruang Kerja Staff',
+                 'Ruang IT','Ruang Server','Ruang HRD','Ruang Keuangan',
+                 'Ruang Administrasi','Gudang')`
+        );
+        await pool.execute(
+            "INSERT INTO schema_migrations (migration_key) VALUES ('classify_rooms_v1')"
+        );
+    }
+    if (!(await hasColumn('assets', 'room_id'))) {
+        await pool.execute('ALTER TABLE assets ADD COLUMN room_id INT NULL');
+    }
+    await pool.execute(
+        `UPDATE assets a JOIN rooms r ON r.room_name = a.room
+         SET a.room_id = r.id WHERE a.room_id IS NULL AND a.room IS NOT NULL`
+    );
+    const [roomFk] = await pool.execute(
+        `SELECT 1 FROM information_schema.TABLE_CONSTRAINTS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'assets'
+           AND CONSTRAINT_NAME = 'fk_assets_room' LIMIT 1`
+    );
+    if (roomFk.length === 0) {
+        await pool.execute(
+            `ALTER TABLE assets ADD CONSTRAINT fk_assets_room
+             FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE SET NULL`
+        );
+    }
+    // UID lama bisa tersimpan berformat "FB:94:03:54" (isian Scan
+    // Kartu) sedangkan firmware mengirim "FB940354"; rapikan supaya
+    // scan dikenali. Idempoten, aman dijalankan tiap startup.
+    await pool.execute(
+        `UPDATE assets
+         SET rfid_uid = REPLACE(REPLACE(rfid_uid, ':', ''), ' ', '')
+         WHERE rfid_uid LIKE '%:%' OR rfid_uid LIKE '% %'`
+    );
+    // Jalur USB Bridge: event menunggu sinkronisasi + idempotensi event_id.
+    if (!(await hasColumn('devices', 'sync_pending'))) {
+        await pool.execute(
+            'ALTER TABLE devices ADD COLUMN sync_pending INT NOT NULL DEFAULT 0'
+        );
+    }
+    await pool.execute(`
+        CREATE TABLE IF NOT EXISTS device_events (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            event_id VARCHAR(64) NOT NULL UNIQUE,
+            device_id INT NOT NULL,
+            rfid_uid VARCHAR(64) NOT NULL,
+            result VARCHAR(30) NOT NULL,
+            action_led VARCHAR(10) NOT NULL DEFAULT 'off',
+            action_buzzer VARCHAR(10) NOT NULL DEFAULT 'off',
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CONSTRAINT fk_device_event_device FOREIGN KEY (device_id) REFERENCES devices (id) ON DELETE CASCADE
+        )
+    `);
     // Riwayat kerusakan: mencatat peminjam terkait, tanggung jawab dari
     // hasil pemeriksaan admin (bukan otomatis dari peminjam terakhir).
     await pool.execute(`

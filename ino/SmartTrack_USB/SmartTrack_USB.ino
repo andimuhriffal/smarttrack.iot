@@ -1,42 +1,3 @@
-/*
- * ============================================================================
- * SmartTrack — Firmware RFID Gate via USB Serial (tanpa Wi-Fi)
- * ESP32 WROOM 32D + MFRC522 + LED Hijau/Merah + Buzzer
- * ============================================================================
- * ALUR:
- *  - Kartu/tag ditempel ke MFRC522 -> UID dibaca
- *  - Event dikirim sebagai JSON satu baris (JSON Lines) lewat USB Serial
- *    115200 ke Node.js USB Bridge di komputer server
- *  - Bridge meneruskan ke backend (HTTP) dan membalas ACK hanya setelah
- *    event tersimpan di MySQL
- *  - ACK membawa action LED/buzzer dari backend:
- *      diizinkan     -> LED hijau 2 detik
- *      ditolak       -> LED merah 2 detik + buzzer
- *      tidak dikenal -> diabaikan (tanpa LED/buzzer, tanpa dicatat)
- *  - Event TIDAK dihapus sebelum ACK diterima. Event disimpan di
- *    LittleFS, jadi USB putus / Bridge mati / ESP32 restart tidak
- *    menghilangkan pemindaian; event dikirim ulang otomatis.
- *  - Heartbeat tiap 10 detik agar status perangkat di dashboard akurat.
- *  - ESP32 tidak memakai Wi-Fi sama sekali pada jalur ini.
- *
- * WIRING (sama seperti firmware Wi-Fi):
- *  MFRC522 3.3V -> 3V3 | GND -> GND | SDA(SS) -> GPIO5 | SCK -> GPIO18
- *  MOSI -> GPIO23 | MISO -> GPIO19 | RST -> GPIO22 | IRQ tidak dipakai
- *  LED Hijau -> GPIO25 | LED Merah -> GPIO26 | Buzzer -> GPIO27
- *  MFRC522 HANYA 3,3 V — jangan hubungkan ke 5 V / VIN.
- *
- * LIBRARY (Arduino IDE > Tools > Manage Libraries):
- *  1. "MFRC522" oleh GithubCommunity
- *  2. "ArduinoJson" oleh Benoit Blanchon — versi 6.x
- *
- * CARA PAKAI:
- *  1. Board: "ESP32 Dev Module", Partition Scheme:
- *     "Default 4MB with spiffs" (LittleFS untuk antrean event).
- *  2. Upload. Setelah itu JANGAN buka Serial Monitor bersamaan dengan
- *     USB Bridge — satu COM port hanya bisa dipakai satu program.
- *  3. Jalankan USB Bridge di komputer server (folder usb-bridge).
- * ============================================================================
- */
 
 #include <LittleFS.h>
 #include <SPI.h>
@@ -209,11 +170,15 @@ void handleAck(StaticJsonDocument<384>& doc) {
 
   String led = String((const char*)doc["action"]["led"]);
   String buzzer = String((const char*)doc["action"]["buzzer"]);
+  String result = String((const char*)doc["result"]);
   removeEvent(eventId);
   awaitingAck = false;
 
-  if (led == "hijau") indicateDiizinkan();
-  else if (led == "merah") indicateDitolak();
+  // Indikator hanya untuk pelanggaran. Pembacaan diizinkan tidak
+  // ditampilkan; LED hijau hanya untuk konfirmasi sesi Scan Kartu
+  // (result "tidak dikenal" saat pendaftaran aset).
+  if (led == "merah") indicateDitolak();
+  else if (led == "hijau" && result != "diizinkan") indicateDiizinkan();
   else indicateAbaikan();
   (void)buzzer;  // buzzer mengikuti pola LED merah seperti firmware Wi-Fi
 }

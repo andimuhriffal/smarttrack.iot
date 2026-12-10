@@ -67,6 +67,7 @@ export const usersService = {
 }
 export const roomsService = {
   listRooms: rooms.listRooms,
+  getRoomDetail: rooms.getRoomDetail,
   createRoom: rooms.createRoom,
   updateRoom: rooms.updateRoom,
   deleteRoom: rooms.deleteRoom,

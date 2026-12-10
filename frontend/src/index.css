@@ -215,3 +215,25 @@ body {
     filter: none;
   }
 }
+
+/* Form pengisian (modal) terang mengikuti tampilan web:
+   menetralkan sisa kelas gelap di isi modal halaman mana pun. */
+.modal-light .text-slate-100,
+.modal-light .text-slate-200 { color: #172033; }
+.modal-light .text-slate-300 { color: #3d4a63; }
+.modal-light .text-slate-400 { color: #68758a; }
+.modal-light .bg-card,
+.modal-light .bg-ink,
+.modal-light .bg-panel { background-color: #ffffff; }
+.modal-light .bg-white\/\[0\.03\],
+.modal-light .bg-white\/\[0\.04\],
+.modal-light .bg-white\/\[0\.05\] { background-color: #f8f9fb; }
+.modal-light .border-white\/\[0\.04\],
+.modal-light .border-white\/\[0\.06\],
+.modal-light .border-white\/\[0\.08\],
+.modal-light .border-white\/\[0\.1\] { border-color: #e1e6ef; }
+.modal-light .hover\:bg-white\/\[0\.02\]:hover,
+.modal-light .hover\:bg-white\/\[0\.05\]:hover,
+.modal-light .hover\:bg-white\/\[0\.06\]:hover,
+.modal-light .hover\:bg-white\/\[0\.08\]:hover { background-color: #f2f4f7; }
+.modal-light .shadow-black\/60 { --tw-shadow-color: rgb(15 35 65 / 0.15); }

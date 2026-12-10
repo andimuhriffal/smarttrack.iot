@@ -22,8 +22,10 @@ async function markStaleDevicesOffline() {
 async function getAllDevices() {
     await markStaleDevicesOffline();
     const [rows] = await pool.execute(
-        `SELECT id, device_code, location, device_status, last_seen
-         FROM devices ORDER BY id DESC`
+        `SELECT d.id, d.device_code, d.location, d.device_status, d.last_seen,
+                d.sync_pending,
+                (SELECT COUNT(*) FROM asset_logs l WHERE l.device_id = d.id) AS event_count
+         FROM devices d ORDER BY d.id DESC`
     );
     return rows;
 }
@@ -31,8 +33,10 @@ async function getAllDevices() {
 async function getDeviceById(id) {
     await markStaleDevicesOffline();
     const [rows] = await pool.execute(
-        `SELECT id, device_code, location, device_status, last_seen
-         FROM devices WHERE id = ? LIMIT 1`,
+        `SELECT d.id, d.device_code, d.location, d.device_status, d.last_seen,
+                d.sync_pending,
+                (SELECT COUNT(*) FROM asset_logs l WHERE l.device_id = d.id) AS event_count
+         FROM devices d WHERE d.id = ? LIMIT 1`,
         [id]
     );
     return rows[0] || null;
@@ -76,12 +80,13 @@ async function deleteDevice(id) {
     return result.affectedRows > 0;
 }
 
-async function heartbeat(device_code) {
+async function heartbeat(device_code, syncPending = null) {
     const [result] = await pool.execute(
         `UPDATE devices
-         SET device_status = 'online', last_seen = NOW()
+         SET device_status = 'online', last_seen = NOW(),
+             sync_pending = COALESCE(?, sync_pending)
          WHERE device_code = ?`,
-        [device_code]
+        [syncPending, device_code]
     );
     return result.affectedRows > 0;
 }

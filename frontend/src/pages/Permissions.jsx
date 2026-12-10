@@ -248,9 +248,11 @@ export default function Permissions() {
             : 'Ajukan izin pengeluaran aset dan pantau status permohonan Anda.'
         }
         actions={
-          <Button onClick={openForm}>
-            <Plus className="h-4 w-4" /> Ajukan Izin
-          </Button>
+          !isAdmin && (
+            <Button onClick={openForm}>
+              <Plus className="h-4 w-4" /> Ajukan Izin
+            </Button>
+          )
         }
       />
 
@@ -263,7 +265,7 @@ export default function Permissions() {
           <EmptyState
             title="Belum ada permohonan"
             description={isAdmin ? 'Belum ada permohonan izin yang masuk.' : 'Anda belum mengajukan izin. Klik "Ajukan Izin" untuk membuat permohonan pertama.'}
-            action={<Button onClick={openForm}>Ajukan Izin</Button>}
+            action={!isAdmin && <Button onClick={openForm}>Ajukan Izin</Button>}
           />
         </div>
       ) : (

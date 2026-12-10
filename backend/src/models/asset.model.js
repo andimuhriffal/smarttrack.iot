@@ -78,11 +78,11 @@ async function createAsset({
     const [result] = await pool.execute(
         `
         INSERT INTO assets
-            (asset_code, asset_name, category, room, description, rfid_uid, \`condition\`, status)
+            (asset_code, asset_name, category, room, room_id, description, rfid_uid, \`condition\`, status)
         VALUES
-            (?, ?, ?, ?, ?, ?, ?, ?)
+            (?, ?, ?, ?, (SELECT id FROM rooms WHERE room_name = ? LIMIT 1), ?, ?, ?, ?)
         `,
-        [asset_code, asset_name, category, room, description, normalizeRfidUid(rfid_uid), condition, status]
+        [asset_code, asset_name, category, room, room, description, normalizeRfidUid(rfid_uid), condition, status]
     );
 
     return getAssetById(result.insertId);
@@ -106,13 +106,14 @@ async function updateAsset(id, {
             asset_name = ?,
             category = ?,
             room = ?,
+            room_id = (SELECT id FROM rooms WHERE room_name = ? LIMIT 1),
             description = ?,
             rfid_uid = ?,
             \`condition\` = ?,
             status = ?
         WHERE id = ?
         `,
-        [asset_code, asset_name, category, room, description, normalizeRfidUid(rfid_uid), condition, status, id]
+        [asset_code, asset_name, category, room, room, description, normalizeRfidUid(rfid_uid), condition, status, id]
     );
 
     return getAssetById(id);

@@ -218,7 +218,7 @@ export default function Damages() {
               <Wrench className="h-5 w-5 text-violet-400" />
               <p className="mt-2 text-sm font-semibold text-slate-100">Perbaikan</p>
               <p className="mt-0.5 text-xs text-slate-400">
-                Aset masuk status Perbaiki sampai perbaikan selesai.
+                Aset masuk status Perbaikan sampai perbaikan selesai.
               </p>
             </button>
             <button

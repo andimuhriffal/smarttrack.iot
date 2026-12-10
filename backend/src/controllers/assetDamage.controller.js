@@ -46,7 +46,7 @@ async function getDamageById(req, res) {
 }
 
 // Pemeriksaan kerusakan: admin memilih tindak lanjut.
-// - perbaikan  : aset rusak -> perbaiki (sedang diperbaiki)
+// - perbaikan  : aset rusak -> Perbaikan (sedang diPerbaikan)
 // - ganti_unit : unit diganti baru, aset kembali tersedia dengan
 //                kondisi tercatat sebagai unit pengganti, riwayat
 //                kerusakan ditutup.

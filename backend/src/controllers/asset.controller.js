@@ -9,7 +9,7 @@ const {
 const { pool } = require('../config/database');
 
 const STATUS_MESSAGE =
-    'Status aset harus tersedia, dipinjam, menunggu_verifikasi, rusak, atau perbaiki';
+    'Status aset harus tersedia, dipinjam, menunggu_verifikasi, rusak, atau Perbaikan';
 
 async function getAssets(req, res) {
     try {

@@ -5,7 +5,7 @@ const { pool } = require('../config/database');
 const { transitionAssetStatus } = require('../utils/assetStatus');
 
 // Manajemen perbaikan: khusus admin.
-// rusak -> perbaiki -> menunggu_verifikasi -> tersedia (disetujui admin)
+// rusak -> Perbaikan -> menunggu_verifikasi -> tersedia (disetujui admin)
 async function getMaintenances(req, res) {
     try {
         const maintenances =
@@ -88,7 +88,7 @@ async function createMaintenance(req, res) {
             await assetMaintenanceModel.getMaintenanceById(maintenanceId);
         return res.status(201).json({
             success: true,
-            message: 'Perbaikan dimulai, aset berstatus perbaiki',
+            message: 'Perbaikan dimulai, aset berstatus Perbaikan',
             data: created
         });
     } catch (error) {

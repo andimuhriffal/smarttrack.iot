@@ -12,6 +12,7 @@ router.get('/requests', roomController.getRequests);
 router.post('/requests', authorizeRoles('user', 'pemohon'), roomController.createRequest);
 router.put('/requests/:id/complete', authorizeRoles('admin'), roomController.completeRequest);
 router.put('/requests/:id/:decision', authorizeRoles('admin'), roomController.decideRequest);
+router.get('/:id', roomController.getRoomDetail);
 router.post('/', authorizeRoles('admin'), roomController.createRoom);
 router.put('/:id', authorizeRoles('admin'), roomController.updateRoom);
 router.delete('/:id', authorizeRoles('admin'), roomController.deleteRoom);

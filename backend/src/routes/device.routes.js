@@ -4,9 +4,10 @@ const router = express.Router();
 const deviceController = require('../controllers/device.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { authorizeRoles } = require('../middleware/role.middleware');
-const { heartbeat } = require('../controllers/rfid.controller');
+const { heartbeat, deviceEvent } = require('../controllers/rfid.controller');
 
 router.post('/heartbeat', heartbeat);
+router.post('/events', deviceEvent);
 
 router.use(authenticateToken);
 

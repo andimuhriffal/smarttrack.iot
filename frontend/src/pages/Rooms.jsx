@@ -16,27 +16,47 @@ import { roomsService } from '../services/index.js'
 import PageHeader from '../components/ui/PageHeader.jsx'
 import Button from '../components/ui/Button.jsx'
 import Modal from '../components/ui/Modal.jsx'
-import { Field, TextInput, Textarea } from '../components/ui/Form.jsx'
+import { Field, Select, TextInput, Textarea } from '../components/ui/Form.jsx'
 import { EmptyState, ErrorState, Spinner } from '../components/ui/Table.jsx'
 
-const EMPTY_ROOM = { room_name: '', location: '', capacity: '0', facilities: '' }
+const EMPTY_ROOM = {
+  room_code: '', room_name: '', building: '', floor: '', location: '',
+  room_type: 'bersama', description: '', is_bookable: true,
+  capacity: '0', facilities: '', status: 'available',
+}
+
+const ROOM_TYPES = {
+  operasional: 'Operasional Tetap',
+  bersama: 'Ruangan Bersama',
+}
+
+const ROOM_STATUS = {
+  available: { label: 'Kosong / Tersedia', cls: 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/20', dot: 'bg-emerald-300' },
+  occupied: { label: 'Sedang Digunakan', cls: 'bg-amber-400/10 text-amber-300 ring-amber-400/20', dot: 'bg-amber-300' },
+  reserved: { label: 'Sudah Terjadwal', cls: 'bg-sky-400/10 text-sky-300 ring-sky-400/20', dot: 'bg-sky-300' },
+  maintenance: { label: 'Maintenance', cls: 'bg-red-400/10 text-red-300 ring-red-400/20', dot: 'bg-red-300' },
+  restricted: { label: 'Khusus / Tidak Dapat Dipinjam', cls: 'bg-violet-400/10 text-violet-300 ring-violet-400/20', dot: 'bg-violet-300' },
+}
+
+function canBook(room) {
+  return Boolean(room.is_bookable) && room.room_type !== 'operasional'
+    && !['occupied', 'maintenance', 'restricted'].includes(room.status)
+}
 const EMPTY_REQUEST = { event_name: '', purpose: '', valid_from: '', valid_until: '' }
 
 function RoomStatus({ status }) {
-  const occupied = status === 'terpakai'
+  const meta = ROOM_STATUS[status] || ROOM_STATUS.available
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${
-      occupied
-        ? 'bg-amber-400/10 text-amber-300 ring-amber-400/20'
-        : 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/20'
-    }`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${occupied ? 'bg-amber-300' : 'bg-emerald-300'}`} />
-      {occupied ? 'Terpakai' : 'Kosong'}
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${meta.cls}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+      {meta.label}
     </span>
   )
 }
 
-export default function Rooms() {
+export default function Rooms({ variant = 'all' }) {
+  const khusus = variant === 'restricted'
+  const bersama = variant === 'bookable'
   const { isAdmin } = useAuth()
   const [rooms, setRooms] = useState([])
   const [requests, setRequests] = useState([])
@@ -51,6 +71,8 @@ export default function Rooms() {
   const [requestForm, setRequestForm] = useState(EMPTY_REQUEST)
   const [requestError, setRequestError] = useState('')
   const [savingRequest, setSavingRequest] = useState(false)
+  const [detailRoom, setDetailRoom] = useState(null)
+  const [filters, setFilters] = useState({ building: '', floor: '', room_type: '', status: '' })
 
   const load = useCallback(async (silent = false) => {
     if (!silent) {
@@ -77,17 +99,45 @@ export default function Rooms() {
     return () => clearInterval(timer)
   }, [load])
 
-  const availableRooms = useMemo(() => rooms.filter((room) => room.status === 'tersedia'), [rooms])
-  const occupiedCount = rooms.length - availableRooms.length
+  const scopedRooms = useMemo(
+    () => rooms.filter((room) => (khusus
+      ? !room.is_bookable
+      : bersama || !isAdmin
+        ? Boolean(room.is_bookable)
+        : true)),
+    [rooms, khusus, bersama, isAdmin],
+  )
+  const stats = useMemo(() => ({
+    total: scopedRooms.length,
+    available: scopedRooms.filter((room) => room.status === 'available').length,
+    occupied: scopedRooms.filter((room) => room.status === 'occupied').length,
+    maintenance: scopedRooms.filter((room) => room.status === 'maintenance').length,
+  }), [scopedRooms])
+  const filterOptions = useMemo(() => ({
+    building: [...new Set(scopedRooms.map((room) => room.building).filter(Boolean))],
+    floor: [...new Set(scopedRooms.map((room) => room.floor).filter(Boolean))],
+  }), [scopedRooms])
+  const visibleRooms = useMemo(() => scopedRooms.filter((room) =>
+    (!filters.building || room.building === filters.building)
+    && (!filters.floor || room.floor === filters.floor)
+    && (!filters.room_type || room.room_type === filters.room_type)
+    && (!filters.status || room.status === filters.status)), [scopedRooms, filters])
 
   const openRoomForm = (room = null) => {
     setEditingRoom(room)
     setRoomForm(room
       ? {
+          room_code: room.room_code || '',
           room_name: room.room_name,
+          building: room.building || '',
+          floor: room.floor || '',
           location: room.location || '',
+          room_type: room.room_type || 'bersama',
+          description: room.description || '',
+          is_bookable: Boolean(room.is_bookable),
           capacity: String(room.capacity),
           facilities: room.facilities || '',
+          status: room.status || 'available',
         }
       : EMPTY_ROOM)
     setRoomError('')
@@ -101,8 +151,12 @@ export default function Rooms() {
     try {
       const payload = {
         ...roomForm,
+        room_code: roomForm.room_code.trim() || null,
         room_name: roomForm.room_name.trim(),
+        building: roomForm.building.trim(),
+        floor: roomForm.floor.trim(),
         location: roomForm.location.trim(),
+        description: roomForm.description.trim(),
         capacity: Number(roomForm.capacity),
         facilities: roomForm.facilities.trim(),
       }
@@ -130,6 +184,14 @@ export default function Rooms() {
       await load(true)
     } catch (deleteError) {
       toast.error(apiErrorMessage(deleteError, 'Gagal menghapus ruangan.'))
+    }
+  }
+
+  const openDetail = async (room) => {
+    try {
+      setDetailRoom(await roomsService.getRoomDetail(room.id))
+    } catch (detailError) {
+      toast.error(apiErrorMessage(detailError, 'Gagal mengambil detail ruangan.'))
     }
   }
 
@@ -162,43 +224,72 @@ export default function Rooms() {
   return (
     <div>
       <PageHeader
-        title={isAdmin ? 'Manajemen Ruangan' : 'Ruangan'}
-        description={isAdmin
-          ? 'Kelola ruangan sebagai aset dan perbarui status pemakaian.'
-          : 'Lihat ketersediaan ruangan dan ajukan ruangan untuk kegiatan Anda.'}
-        actions={isAdmin && (
+        title={khusus ? 'Ruangan Khusus' : bersama ? 'Ruangan Bersama' : (isAdmin ? 'Manajemen Ruangan' : 'Ruangan')}
+        description={khusus
+          ? 'Ruangan operasional tetap yang tidak dapat dipinjam.'
+          : bersama
+            ? 'Ruangan yang dapat digunakan dan dipinjam oleh karyawan.'
+            : (isAdmin
+              ? 'Kelola seluruh ruangan perusahaan dan perbarui status pemakaian.'
+              : 'Lihat seluruh ruangan perusahaan dan ketersediaannya.')}
+        actions={isAdmin && !khusus && (
           <Button onClick={() => openRoomForm()}>
             <Plus className="h-4 w-4" /> Tambah Ruangan
           </Button>
         )}
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:max-w-md">
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:max-w-3xl lg:grid-cols-4">
         <div className="rounded-2xl border border-white/[0.06] bg-card p-4">
-          <p className="text-xs text-slate-400">Ruangan kosong</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-300">{availableRooms.length}</p>
+          <p className="text-xs text-slate-400">Total ruangan</p>
+          <p className="mt-1 text-2xl font-bold text-slate-100">{stats.total}</p>
         </div>
         <div className="rounded-2xl border border-white/[0.06] bg-card p-4">
-          <p className="text-xs text-slate-400">Sedang terpakai</p>
-          <p className="mt-1 text-2xl font-bold text-amber-300">{occupiedCount}</p>
+          <p className="text-xs text-slate-400">Tersedia</p>
+          <p className="mt-1 text-2xl font-bold text-emerald-300">{stats.available}</p>
+        </div>
+        <div className="rounded-2xl border border-white/[0.06] bg-card p-4">
+          <p className="text-xs text-slate-400">Sedang digunakan</p>
+          <p className="mt-1 text-2xl font-bold text-amber-300">{stats.occupied}</p>
+        </div>
+        <div className="rounded-2xl border border-white/[0.06] bg-card p-4">
+          <p className="text-xs text-slate-400">Maintenance</p>
+          <p className="mt-1 text-2xl font-bold text-red-300">{stats.maintenance}</p>
         </div>
       </div>
+
+      {isAdmin && (
+      <div className="mb-6 flex flex-nowrap gap-3">
+        <Select aria-label="Filter lantai" value={filters.floor} onChange={(e) => setFilters({ ...filters, floor: e.target.value })} className="min-w-0 flex-1">
+          <option value="">Semua lantai</option>
+          {filterOptions.floor.map((value) => <option key={value} value={value}>Lantai {value}</option>)}
+        </Select>
+        <Select aria-label="Filter kategori" value={filters.room_type} onChange={(e) => setFilters({ ...filters, room_type: e.target.value })} className="min-w-0 flex-1">
+          <option value="">Semua kategori</option>
+          {Object.entries(ROOM_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </Select>
+        <Select aria-label="Filter status" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })} className="min-w-0 flex-1">
+          <option value="">Semua status</option>
+          {Object.entries(ROOM_STATUS).map(([value, meta]) => <option key={value} value={value}>{meta.label}</option>)}
+        </Select>
+      </div>
+      )}
 
       {loading ? (
         <Spinner label="Memuat data ruangan..." />
       ) : error ? (
         <ErrorState message={error.message} onRetry={() => load()} />
-      ) : rooms.length === 0 ? (
+      ) : scopedRooms.length === 0 ? (
         <div className="rounded-2xl border border-white/[0.06] bg-card">
           <EmptyState
             title="Belum ada ruangan"
             description={isAdmin ? 'Tambahkan ruangan agar pemohon dapat melihat ketersediaannya.' : 'Admin belum menyediakan ruangan.'}
-            action={isAdmin && <Button onClick={() => openRoomForm()}><Plus className="h-4 w-4" /> Tambah Ruangan</Button>}
+            action={isAdmin && !khusus && <Button onClick={() => openRoomForm()}><Plus className="h-4 w-4" /> Tambah Ruangan</Button>}
           />
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {rooms.map((room) => {
+          {visibleRooms.map((room) => {
             const activeRequest = requests.find((request) => request.room_id === room.id && request.status === 'approved')
             return (
               <article key={room.id} className="card-lift rounded-2xl border border-white/[0.06] bg-card p-5">
@@ -209,7 +300,8 @@ export default function Rooms() {
                     </span>
                     <div className="min-w-0">
                       <h2 className="truncate font-semibold text-slate-100">{room.room_name}</h2>
-                      <p className="font-mono text-xs text-slate-500">{room.asset_code}</p>
+                      <p className="font-mono text-xs text-slate-500">{room.room_code || room.asset_code}</p>
+                      <p className="text-xs text-slate-400">{ROOM_TYPES[room.room_type] || room.room_type} · {room.is_bookable ? 'Dapat dipinjam' : 'Tidak dapat dipinjam'}</p>
                       <RoomStatus status={room.status} />
                     </div>
                   </div>
@@ -225,7 +317,13 @@ export default function Rooms() {
                   )}
                 </div>
                 <div className="mt-4 space-y-2 text-sm text-slate-400">
-                  {room.location && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" />{room.location}</p>}
+                  {(room.building || room.floor || room.location) && (
+                    <p className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" />
+                      {[room.building, room.floor ? `Lantai ${room.floor}` : '', room.location].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                  <p className="text-xs text-slate-500">{Number(room.asset_count || 0)} aset di ruangan ini</p>
+                  {room.description && <p className="line-clamp-2 text-xs text-slate-500">{room.description}</p>}
                   {Number(room.capacity) > 0 && <p className="flex items-center gap-2"><Users className="h-4 w-4 shrink-0" />Kapasitas {room.capacity} orang</p>}
                   {room.facilities && <p className="line-clamp-2 text-xs text-slate-500">{room.facilities}</p>}
                   {activeRequest && (
@@ -237,16 +335,21 @@ export default function Rooms() {
                     </div>
                   )}
                 </div>
-                {!isAdmin && (
-                  <Button
-                    className="mt-5 w-full"
-                    variant={room.status === 'tersedia' ? 'primary' : 'secondary'}
-                    disabled={room.status !== 'tersedia'}
-                    onClick={() => openRequestForm(room)}
-                  >
-                    {room.status === 'tersedia' ? 'Ajukan Ruangan' : 'Sedang Terpakai'}
+                <div className="mt-5 flex gap-2">
+                  <Button variant="secondary" className="flex-1" onClick={() => openDetail(room)}>
+                    Detail &amp; Aset
                   </Button>
-                )}
+                  {!isAdmin && (
+                    <Button
+                      className="flex-1"
+                      variant={canBook(room) ? 'primary' : 'secondary'}
+                      disabled={!canBook(room)}
+                      onClick={() => openRequestForm(room)}
+                    >
+                      {canBook(room) ? 'Ajukan Ruangan' : 'Tidak Dapat Dipinjam'}
+                    </Button>
+                  )}
+                </div>
               </article>
             )
           })}
@@ -263,6 +366,36 @@ export default function Rooms() {
           <Field label="Nama ruangan" htmlFor="room_name">
             <TextInput id="room_name" value={roomForm.room_name} onChange={(event) => setRoomForm({ ...roomForm, room_name: event.target.value })} placeholder="mis. Ruang Rapat Utama" required />
           </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Kode ruangan" htmlFor="room_code">
+              <TextInput id="room_code" value={roomForm.room_code} onChange={(event) => setRoomForm({ ...roomForm, room_code: event.target.value })} placeholder="Otomatis bila kosong" />
+            </Field>
+            <Field label="Kategori ruangan" htmlFor="room_type">
+              <Select id="room_type" value={roomForm.room_type} onChange={(event) => setRoomForm({ ...roomForm, room_type: event.target.value, is_bookable: event.target.value === 'operasional' ? false : roomForm.is_bookable })}>
+                {Object.entries(ROOM_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </Select>
+            </Field>
+            <Field label="Gedung" htmlFor="room_building">
+              <TextInput id="room_building" value={roomForm.building} onChange={(event) => setRoomForm({ ...roomForm, building: event.target.value })} placeholder="mis. Gedung A" />
+            </Field>
+            <Field label="Lantai" htmlFor="room_floor">
+              <TextInput id="room_floor" value={roomForm.floor} onChange={(event) => setRoomForm({ ...roomForm, floor: event.target.value })} placeholder="mis. 2" />
+            </Field>
+            <Field label="Status ruangan" htmlFor="room_status">
+              <Select id="room_status" value={roomForm.status} onChange={(event) => setRoomForm({ ...roomForm, status: event.target.value })}>
+                {Object.entries(ROOM_STATUS).map(([value, meta]) => <option key={value} value={value}>{meta.label}</option>)}
+              </Select>
+            </Field>
+            <Field label="Dapat dipinjam" htmlFor="room_bookable">
+              <Select id="room_bookable" value={roomForm.is_bookable ? '1' : '0'} disabled={roomForm.room_type === 'operasional'} onChange={(event) => setRoomForm({ ...roomForm, is_bookable: event.target.value === '1' })}>
+                <option value="1">Ya, dapat dipinjam</option>
+                <option value="0">Tidak dapat dipinjam</option>
+              </Select>
+            </Field>
+          </div>
+          <Field label="Deskripsi" htmlFor="room_description">
+            <Textarea id="room_description" value={roomForm.description} onChange={(event) => setRoomForm({ ...roomForm, description: event.target.value })} placeholder="Keterangan ruangan" />
+          </Field>
           <Field label="Lokasi" htmlFor="room_location">
             <TextInput id="room_location" value={roomForm.location} onChange={(event) => setRoomForm({ ...roomForm, location: event.target.value })} placeholder="mis. Lantai 2, Gedung A" />
           </Field>
@@ -278,6 +411,38 @@ export default function Rooms() {
             <Button type="submit" disabled={savingRoom}>{savingRoom ? 'Menyimpan...' : 'Simpan Ruangan'}</Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal open={!!detailRoom} onClose={() => setDetailRoom(null)} title={detailRoom ? `Detail ${detailRoom.room_name}` : 'Detail Ruangan'} wide>
+        {detailRoom && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <RoomStatus status={detailRoom.status} />
+              <span className="text-xs text-slate-400">{ROOM_TYPES[detailRoom.room_type]} · {detailRoom.is_bookable ? 'Dapat dipinjam' : 'Tidak dapat dipinjam'}</span>
+            </div>
+            <p className="text-sm text-slate-400">
+              {[detailRoom.building, detailRoom.floor ? `Lantai ${detailRoom.floor}` : '', detailRoom.location].filter(Boolean).join(' · ') || 'Lokasi belum diisi'}
+              {Number(detailRoom.capacity) > 0 ? ` · Kapasitas ${detailRoom.capacity} orang` : ''}
+            </p>
+            {detailRoom.description && <p className="text-sm text-slate-400">{detailRoom.description}</p>}
+            {detailRoom.facilities && <p className="text-xs text-slate-500">Fasilitas: {detailRoom.facilities}</p>}
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-slate-100">Aset di ruangan ini ({detailRoom.assets?.length || 0})</h3>
+              {detailRoom.assets?.length ? (
+                <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.06]">
+                  {detailRoom.assets.map((asset) => (
+                    <li key={asset.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
+                      <span className="text-slate-200">{asset.asset_code} — {asset.asset_name}</span>
+                      <span className="text-xs text-slate-500">{asset.category || ''} · {asset.status}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-slate-500">Belum ada aset tercatat di ruangan ini.</p>
+              )}
+            </div>
+          </div>
+        )}
       </Modal>
 
       <Modal open={!!requestRoom} onClose={() => setRequestRoom(null)} title={`Ajukan ${requestRoom?.room_name || 'Ruangan'}`}>

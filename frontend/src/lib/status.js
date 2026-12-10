@@ -87,7 +87,7 @@ export const ASSET_STATUS_META = {
   dipinjam: { label: 'Dipinjam', badge: 'bg-sky-500/15 text-sky-300 ring-sky-500/30', dot: 'bg-sky-500' },
   menunggu_verifikasi: { label: 'Menunggu Verifikasi', badge: 'bg-yellow-500/15 text-yellow-300 ring-yellow-500/30', dot: 'bg-yellow-500' },
   rusak: { label: 'Rusak', badge: 'bg-red-500/15 text-red-300 ring-red-500/30', dot: 'bg-red-500' },
-  perbaiki: { label: 'Perbaiki', badge: 'bg-violet-500/15 text-violet-300 ring-violet-500/30', dot: 'bg-violet-500' },
+  perbaiki: { label: 'Perbaikan', badge: 'bg-violet-500/15 text-violet-300 ring-violet-500/30', dot: 'bg-violet-500' },
 }
 
 export function assetStatusMeta(status) {
