@@ -23,7 +23,8 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext.jsx'
-import { dashboardService } from '../services/index.js'
+import { dashboardService, logsService } from '../services/index.js'
+import { formatDateTime } from '../lib/format.js'
 import logo from '../assets/logo.png'
 
 const NAV_GROUPS = [
@@ -122,7 +123,7 @@ function SidebarContent({ onNavigate, alarmCount }) {
                   <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 ${roomsOpen ? 'rotate-180' : ''}`} aria-hidden />
                 </button>
                 {roomsOpen && (
-                  <div className="mb-1 ml-[27px] border-l border-white/10 pl-2">
+                  <div className="mb-2 ml-3 space-y-0.5 rounded-xl bg-black/20 p-1.5 ring-1 ring-inset ring-white/[0.04]">
                     {item.children.map((child) => (
                       <NavLink
                         key={child.to}
@@ -130,10 +131,10 @@ function SidebarContent({ onNavigate, alarmCount }) {
                         end
                         onClick={onNavigate}
                         className={({ isActive }) =>
-                          `mb-0.5 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 ${
+                          `flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-all duration-200 ${
                             isActive
-                              ? 'bg-white/10 text-white'
-                              : 'text-white/60 hover:bg-white/[0.06] hover:text-white'
+                              ? 'bg-teal-400/15 text-teal-200 shadow-[inset_2px_0_0_0_rgba(45,212,191,.8)]'
+                              : 'text-white/55 hover:translate-x-0.5 hover:bg-white/[0.05] hover:text-white'
                           }`
                         }
                       >
@@ -169,19 +170,6 @@ function SidebarContent({ onNavigate, alarmCount }) {
           </div>
         ))}
       </nav>
-      <div className="px-4 pb-5 pt-2">
-        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3.5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-white">Kondisi sistem</p>
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
-          </div>
-          <p className="mt-1 text-[10px] font-semibold tracking-wide text-emerald-300">NORMAL</p>
-          <p className="mt-1 text-[11px] text-white/45">Terhubung ke backend API</p>
-        </div>
-      </div>
     </div>
   )
 }
@@ -189,6 +177,14 @@ function SidebarContent({ onNavigate, alarmCount }) {
 export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [alarmCount, setAlarmCount] = useState(0)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [notifications, setNotifications] = useState([])
+  const [notifClearedAt, setNotifClearedAt] = useState(
+    () => Number(localStorage.getItem('smarttrack-notif-cleared-at')) || 0,
+  )
+  const notifRef = useRef(null)
+  const notifSeenRef = useRef(null)
+  const audioCtxRef = useRef(null)
   const [query, setQuery] = useState('')
   const searchInputRef = useRef(null)
   const { user, logout } = useAuth()
@@ -226,6 +222,80 @@ export default function Layout() {
     }
   }, [user?.role])
 
+  // Bunyi notifikasi: nada lembut dua ketukan (sintesis WebAudio,
+  // mirip pesan masuk tapi khas SmartTrack). Browser hanya mengizinkan
+  // audio setelah pengguna berinteraksi, jadi konteks dibuka saat klik.
+  const playNotificationSound = () => {
+    try {
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)()
+      }
+      const ctx = audioCtxRef.current
+      if (ctx.state === 'suspended') ctx.resume()
+      const notes = [
+        { freq: 1318.5, at: 0 },
+        { freq: 1760, at: 0.12 },
+      ]
+      notes.forEach(({ freq, at }) => {
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.type = 'sine'
+        osc.frequency.value = freq
+        const start = ctx.currentTime + at
+        gain.gain.setValueAtTime(0, start)
+        gain.gain.linearRampToValueAtTime(0.18, start + 0.015)
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45)
+        osc.connect(gain).connect(ctx.destination)
+        osc.start(start)
+        osc.stop(start + 0.5)
+      })
+    } catch {
+      // Diamkan: bunyi bukan fitur kritis.
+    }
+  }
+
+  // Notifikasi gabungan: peminjaman, ruangan, kerusakan, alarm.
+  useEffect(() => {
+    if (user?.role !== 'admin') return undefined
+    let alive = true
+    const fetchNotifications = async () => {
+      try {
+        const rows = await logsService.listNotifications()
+        if (!alive) return
+        const ids = new Set(rows.map((row) => row.id))
+        if (
+          notifSeenRef.current &&
+          rows.some(
+            (row) =>
+              !notifSeenRef.current.has(row.id) &&
+              ['peminjaman', 'alarm'].includes(row.type),
+          )
+        ) {
+          playNotificationSound()
+        }
+        notifSeenRef.current = ids
+        setNotifications(rows)
+      } catch {
+        // Diamkan: notifikasi bukan fitur kritis.
+      }
+    }
+    fetchNotifications()
+    const id = setInterval(fetchNotifications, 15000)
+    return () => {
+      alive = false
+      clearInterval(id)
+    }
+  }, [user?.role])
+
+  useEffect(() => {
+    if (!notifOpen) return undefined
+    const onPointerDown = (event) => {
+      if (notifRef.current && !notifRef.current.contains(event.target)) setNotifOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    return () => document.removeEventListener('mousedown', onPointerDown)
+  }, [notifOpen])
+
   const handleLogout = async () => {
     await logout()
     toast.success('Anda sudah keluar.')
@@ -239,6 +309,9 @@ export default function Layout() {
   }
 
   const isAdmin = user?.role === 'admin'
+  const visibleNotifications = notifications.filter(
+    (item) => new Date(item.at).getTime() > notifClearedAt,
+  )
   const pageItem = ALL_ITEMS.find((item) => item.to === location.pathname)
   const currentPage = pageItem
     ? isAdmin ? pageItem.adminLabel || pageItem.label : pageItem.userLabel || pageItem.label
@@ -270,7 +343,7 @@ export default function Layout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-[68px] shrink-0 items-center gap-3 border-b border-[#e1e6ef] bg-white/95 px-4 backdrop-blur-xl sm:px-6">
+        <header className="relative z-50 flex h-[68px] shrink-0 items-center gap-3 border-b border-[#e1e6ef] bg-white/95 px-4 backdrop-blur-xl sm:px-6">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
@@ -301,15 +374,102 @@ export default function Layout() {
               <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-[#dfe4e1] bg-[#f6f7f6] px-1.5 py-0.5 text-[9px] text-[#829089]">⌘ K</kbd>
             </form>
 
-            <button
-              type="button"
-              onClick={() => navigate(isAdmin ? '/alarms' : '/permissions')}
-              aria-label={isAdmin ? 'Buka alarm' : 'Buka peminjaman'}
-              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#dce2df] bg-white text-[#53625b] transition hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <BellRing className="h-[18px] w-[18px]" aria-hidden />
-              {alarmCount > 0 && isAdmin && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ef8354] ring-2 ring-white" />}
-            </button>
+            {isAdmin && (
+            <div ref={notifRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  // Buka izin audio browser tanpa membunyikan apa pun,
+                  // supaya bunyi notifikasi baru bisa terdengar nanti.
+                  try {
+                    if (!audioCtxRef.current) {
+                      audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)()
+                    }
+                    if (audioCtxRef.current.state === 'suspended') audioCtxRef.current.resume()
+                  } catch {
+                    // Diamkan.
+                  }
+                  setNotifOpen((current) => !current)
+                }}
+                aria-label="Buka notifikasi"
+                aria-expanded={notifOpen}
+                className="relative grid h-10 w-10 place-items-center rounded-xl border border-[#dce2df] bg-white text-[#53625b] transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <BellRing className="h-[18px] w-[18px]" aria-hidden />
+                {visibleNotifications.length > 0 && (
+                  <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[#ef8354] px-1 text-[9px] font-bold text-white ring-2 ring-white">
+                    {visibleNotifications.length > 9 ? '9+' : visibleNotifications.length}
+                  </span>
+                )}
+              </button>
+              {notifOpen && (
+                <div className="notif-dropdown absolute right-0 top-full z-50 mt-2 w-[340px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_16px_40px_rgba(15,23,42,0.16)]">
+                  <div className="flex items-center justify-between border-b border-[#eef2f7] px-4 py-3">
+                    <p className="text-sm font-semibold text-[#172033]">Notifikasi</p>
+                    {visibleNotifications.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const now = Date.now()
+                          localStorage.setItem('smarttrack-notif-cleared-at', String(now))
+                          setNotifClearedAt(now)
+                        }}
+                        className="text-xs font-medium text-[#0b6b75] transition-colors hover:text-[#084f57]"
+                      >
+                        Bersihkan
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-[380px] overflow-y-auto">
+                    {visibleNotifications.length === 0 ? (
+                      <p className="px-4 py-6 text-center text-sm text-[#7b879a]">
+                        Belum ada notifikasi.
+                      </p>
+                    ) : (
+                      visibleNotifications.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setNotifOpen(false)
+                            navigate(item.link)
+                          }}
+                          className="block w-full border-b border-[#f1f5f9] px-4 py-3 text-left transition-colors last:border-0 hover:bg-[#f8fafc]"
+                        >
+                          <span className="flex items-start gap-2.5">
+                            <span
+                              className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                                item.type === 'alarm'
+                                  ? 'bg-red-500'
+                                  : item.type === 'kerusakan'
+                                    ? 'bg-violet-500'
+                                    : item.type === 'ruangan'
+                                      ? 'bg-sky-500'
+                                      : item.type === 'pengembalian'
+                                        ? 'bg-emerald-500'
+                                        : 'bg-teal-500'
+                              }`}
+                            />
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-medium text-[#172033]">
+                                {item.title}
+                              </span>
+                              <span className="block truncate text-xs text-[#64748b]">
+                                {item.description}
+                              </span>
+                              <span className="mt-0.5 block text-[11px] text-[#94a3b8]">
+                                {formatDateTime(item.at)}
+                              </span>
+                            </span>
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+            )}
 
             <span
               className={`hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset sm:inline-flex ${

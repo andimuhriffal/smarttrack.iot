@@ -38,3 +38,9 @@ export async function verifyReturn(id, { result, note }) {
   const { data } = await api.put(`/permissions/${id}/verify-return`, { result, note })
   return unwrapObject(data)
 }
+
+// POST /permissions/:id/cancel — peminjam membatalkan peminjaman.
+export async function cancelPermission(id) {
+  const { data } = await api.post(`/permissions/${id}/cancel`)
+  return unwrapObject(data)
+}

@@ -35,10 +35,6 @@ export default function Permissions() {
   const [returnError, setReturnError] = useState('')
   const [returning, setReturning] = useState(false)
 
-  const [verifyTarget, setVerifyTarget] = useState(null)
-  const [verifyForm, setVerifyForm] = useState({ result: 'baik', note: '' })
-  const [verifyError, setVerifyError] = useState('')
-  const [verifying, setVerifying] = useState(false)
 
   const [approveTarget, setApproveTarget] = useState(null)
   const [rejectTarget, setRejectTarget] = useState(null)
@@ -181,6 +177,17 @@ export default function Permissions() {
     }
   }
 
+  const cancelBorrow = async (permission) => {
+    if (!window.confirm('Batalkan peminjaman aset ini?')) return
+    try {
+      await permissionsService.cancelPermission(permission.id)
+      toast.success('Peminjaman berhasil dibatalkan.')
+      await load(true)
+    } catch (cancelError) {
+      toast.error(apiErrorMessage(cancelError, 'Gagal membatalkan peminjaman.'))
+    }
+  }
+
   const openReturn = (p) => {
     setReturnTarget(p)
     setReturnForm({ condition: 'baik', damage_description: '' })
@@ -199,42 +206,13 @@ export default function Permissions() {
         condition: returnForm.condition,
         damage_description: returnForm.damage_description.trim() || undefined,
       })
-      toast.success('Pengembalian tercatat. Menunggu verifikasi admin.')
+      toast.success('Pengembalian tercatat.')
       setReturnTarget(null)
       load(true)
     } catch (err) {
       setReturnError(apiErrorMessage(err, 'Gagal mencatat pengembalian.'))
     } finally {
       setReturning(false)
-    }
-  }
-
-  const openVerify = (p) => {
-    setVerifyTarget(p)
-    setVerifyForm({ result: p.return_condition || 'baik', note: '' })
-    setVerifyError('')
-  }
-
-  const submitVerify = async (e) => {
-    e.preventDefault()
-    setVerifyError('')
-    setVerifying(true)
-    try {
-      await permissionsService.verifyReturn(verifyTarget.id, {
-        result: verifyForm.result,
-        note: verifyForm.note.trim() || undefined,
-      })
-      toast.success(
-        verifyForm.result === 'rusak'
-          ? 'Verifikasi selesai. Aset berstatus rusak.'
-          : 'Verifikasi selesai. Aset kembali tersedia.',
-      )
-      setVerifyTarget(null)
-      load(true)
-    } catch (err) {
-      setVerifyError(apiErrorMessage(err, 'Gagal memverifikasi pengembalian.'))
-    } finally {
-      setVerifying(false)
     }
   }
 
@@ -310,7 +288,7 @@ export default function Permissions() {
                     )}
                     {p.returned_at && !p.verified_at && (
                       <p className="mt-1 max-w-[200px] text-xs text-yellow-300">
-                        Dikembalikan {formatDateTime(p.returned_at)}, kondisi {p.return_condition}. Menunggu verifikasi admin.
+                        Dikembalikan {formatDateTime(p.returned_at)}, kondisi {p.return_condition}.
                       </p>
                     )}
                     {p.verified_at && (
@@ -332,21 +310,21 @@ export default function Permissions() {
                           </Button>
                         </>
                       )}
-                      {p.status === 'disetujui' && !p.returned_at &&
-                        (isAdmin || p.requested_by === user?.id) && (
-                          <Button variant="secondary" size="sm" onClick={() => openReturn(p)} title="Kembalikan aset">
-                            <Undo2 className="h-4 w-4 text-sky-400" /> Kembalikan
-                          </Button>
-                        )}
-                      {isAdmin && p.returned_at && !p.verified_at && (
-                        <Button variant="secondary" size="sm" onClick={() => openVerify(p)} title="Verifikasi pengembalian">
-                          <ClipboardCheck className="h-4 w-4 text-yellow-400" /> Verifikasi
+                      {isAdmin && p.status === 'disetujui' && !p.returned_at && (
+                        <Button variant="secondary" size="sm" onClick={() => openReturn(p)} title="Kembalikan aset">
+                          <Undo2 className="h-4 w-4 text-sky-400" /> Kembalikan
                         </Button>
                       )}
+                      {!isAdmin && ['pending', 'disetujui'].includes(p.status) && !p.returned_at &&
+                        p.requested_by === user?.id && (
+                          <Button variant="secondary" size="sm" onClick={() => cancelBorrow(p)} title="Batalkan peminjaman">
+                            <X className="h-4 w-4 text-red-400" /> Batal Pinjam
+                          </Button>
+                        )}
                       {!(isAdmin && p.status === 'pending') &&
-                        !(p.status === 'disetujui' && !p.returned_at && (isAdmin || p.requested_by === user?.id)) &&
-                        !(isAdmin && p.returned_at && !p.verified_at) && (
-                          <span className="text-xs text-slate-400">—</span>
+                        !(isAdmin && p.status === 'disetujui' && !p.returned_at) &&
+                        !(!isAdmin && ['pending', 'disetujui'].includes(p.status) && !p.returned_at && p.requested_by === user?.id) &&
+                        (                          <span className="text-xs text-slate-400">—</span>
                         )}
                     </div>
                   </td>
@@ -537,8 +515,9 @@ export default function Permissions() {
         <form onSubmit={submitReturn} className="space-y-4">
           <p className="text-sm text-slate-400">
             Aset <strong className="text-slate-100">{assetMap.get(returnTarget?.asset_id)?.asset_code}</strong> —{' '}
-            {assetMap.get(returnTarget?.asset_id)?.asset_name} akan dikembalikan. Laporkan kondisi fisiknya,
-            admin akan memverifikasi sebelum aset tersedia lagi.
+            {assetMap.get(returnTarget?.asset_id)?.asset_name} dikembalikan oleh{' '}
+            <strong className="text-slate-100">{returnTarget?.requester_name}</strong>. Laporan kondisi fisik nya,
+            kondisi rusak langsung masuk riwayat kerusakan.
           </p>
           <Field label="Kondisi Aset" htmlFor="return_condition">
             <Select
@@ -577,53 +556,6 @@ export default function Permissions() {
         </form>
       </Modal>
 
-      {/* Modal verifikasi pengembalian (admin) */}
-      <Modal open={!!verifyTarget} onClose={() => setVerifyTarget(null)} title="Verifikasi Pengembalian">
-        <form onSubmit={submitVerify} className="space-y-4">
-          <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
-            <p>
-              Aset <strong className="text-slate-100">{assetMap.get(verifyTarget?.asset_id)?.asset_code}</strong> dikembalikan
-              oleh <strong className="text-slate-100">{verifyTarget?.requester_name}</strong>
-              {verifyTarget?.returned_at ? ` pada ${formatDateTime(verifyTarget.returned_at)}` : ''}.
-            </p>
-            <p className="mt-1">
-              Kondisi dilaporkan: <strong className="text-slate-100">{verifyTarget?.return_condition}</strong>
-              {verifyTarget?.damage_description ? ` — ${verifyTarget.damage_description}` : ''}
-            </p>
-          </div>
-          <Field label="Hasil Pemeriksaan Admin" htmlFor="verify_result">
-            <Select
-              id="verify_result"
-              value={verifyForm.result}
-              onChange={(e) => setVerifyForm({ ...verifyForm, result: e.target.value })}
-            >
-              <option value="baik">Baik — aset kembali tersedia</option>
-              <option value="rusak">Rusak — aset masuk riwayat kerusakan</option>
-            </Select>
-          </Field>
-          <Field label="Catatan (opsional)" htmlFor="verify_note">
-            <Textarea
-              id="verify_note"
-              value={verifyForm.note}
-              onChange={(e) => setVerifyForm({ ...verifyForm, note: e.target.value })}
-              placeholder="mis. Sudah dicek, fungsi normal"
-            />
-          </Field>
-          {verifyError && (
-            <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-300">
-              {verifyError}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setVerifyTarget(null)}>
-              Batal
-            </Button>
-            <Button type="submit" disabled={verifying}>
-              {verifying ? 'Memverifikasi...' : 'Simpan Verifikasi'}
-            </Button>
-          </div>
-        </form>
-      </Modal>
     </div>
   )
 }

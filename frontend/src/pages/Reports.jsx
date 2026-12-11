@@ -96,8 +96,18 @@ export default function Reports() {
   }
 
   const tabs = [
-    { key: 'violations', label: 'Laporan Pelanggaran' },
-    { key: 'activity', label: 'Riwayat Aktivitas' },
+    {
+      key: 'violations',
+      label: 'Laporan Pelanggaran',
+      active: 'bg-red-500 text-white shadow-sm shadow-red-500/30',
+      idle: 'text-red-600 hover:bg-red-500/10',
+    },
+    {
+      key: 'activity',
+      label: 'Riwayat Aktivitas',
+      active: 'bg-teal-600 text-white shadow-sm shadow-teal-600/30',
+      idle: 'text-teal-700 hover:bg-teal-500/10',
+    },
   ]
 
   return (
@@ -112,14 +122,14 @@ export default function Reports() {
         }
       />
 
-      <div className="mb-4 flex gap-1 rounded-xl bg-white/[0.04] p-1 ring-1 ring-inset ring-white/[0.05] sm:w-fit">
+      <div className="mb-4 flex gap-1 rounded-xl bg-white p-1 ring-1 ring-inset ring-slate-200 sm:w-fit">
         {tabs.map((t) => (
           <button
             key={t.key}
             type="button"
             onClick={() => setTab(t.key)}
             className={`rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
-              tab === t.key ? 'bg-white/[0.09] text-white shadow-sm' : 'text-slate-400 hover:text-slate-100'
+              tab === t.key ? t.active : t.idle
             }`}
           >
             {t.label}

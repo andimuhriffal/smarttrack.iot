@@ -3,9 +3,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Building2,
   DoorOpen,
+  Lock,
   MapPin,
   Pencil,
   Plus,
+  Layers,
+  CircleDot,
   Trash2,
   Users,
 } from 'lucide-react'
@@ -38,6 +41,13 @@ const ROOM_STATUS = {
   restricted: { label: 'Khusus / Tidak Dapat Dipinjam', cls: 'bg-violet-400/10 text-violet-300 ring-violet-400/20', dot: 'bg-violet-300' },
 }
 
+function visibleRoomsList(rooms, filters) {
+  return rooms.filter((room) =>
+    (!filters.floor || room.floor === filters.floor)
+    && (!filters.room_type || room.room_type === filters.room_type)
+    && (!filters.status || room.status === filters.status))
+}
+
 function canBook(room) {
   return Boolean(room.is_bookable) && room.room_type !== 'operasional'
     && !['occupied', 'maintenance', 'restricted'].includes(room.status)
@@ -47,8 +57,8 @@ const EMPTY_REQUEST = { event_name: '', purpose: '', valid_from: '', valid_until
 function RoomStatus({ status }) {
   const meta = ROOM_STATUS[status] || ROOM_STATUS.available
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${meta.cls}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+    <span className="inline-flex items-center gap-1.5 text-[13px] text-slate-400">
+      <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
       {meta.label}
     </span>
   )
@@ -117,6 +127,19 @@ export default function Rooms({ variant = 'all' }) {
     building: [...new Set(scopedRooms.map((room) => room.building).filter(Boolean))],
     floor: [...new Set(scopedRooms.map((room) => room.floor).filter(Boolean))],
   }), [scopedRooms])
+  const roomsByFloor = useMemo(() => {
+    const groups = new Map()
+    for (const room of visibleRoomsList(scopedRooms, filters)) {
+      const key = room.floor ? String(room.floor) : ''
+      if (!groups.has(key)) groups.set(key, [])
+      groups.get(key).push(room)
+    }
+    return [...groups.entries()].sort(([a], [b]) => {
+      if (a === '') return 1
+      if (b === '') return -1
+      return (Number(a) || 0) - (Number(b) || 0) || a.localeCompare(b)
+    })
+  }, [scopedRooms, filters])
   const visibleRooms = useMemo(() => scopedRooms.filter((room) =>
     (!filters.building || room.building === filters.building)
     && (!filters.floor || room.floor === filters.floor)
@@ -258,17 +281,17 @@ export default function Rooms({ variant = 'all' }) {
         </div>
       </div>
 
-      {isAdmin && (
+      {isAdmin && variant === 'all' && (
       <div className="mb-6 flex flex-nowrap gap-3">
-        <Select aria-label="Filter lantai" value={filters.floor} onChange={(e) => setFilters({ ...filters, floor: e.target.value })} className="min-w-0 flex-1">
+        <Select icon={Layers} aria-label="Filter lantai" value={filters.floor} onChange={(e) => setFilters({ ...filters, floor: e.target.value })} className="min-w-0 flex-1">
           <option value="">Semua lantai</option>
           {filterOptions.floor.map((value) => <option key={value} value={value}>Lantai {value}</option>)}
         </Select>
-        <Select aria-label="Filter kategori" value={filters.room_type} onChange={(e) => setFilters({ ...filters, room_type: e.target.value })} className="min-w-0 flex-1">
+        <Select icon={Building2} aria-label="Filter kategori" value={filters.room_type} onChange={(e) => setFilters({ ...filters, room_type: e.target.value })} className="min-w-0 flex-1">
           <option value="">Semua kategori</option>
           {Object.entries(ROOM_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </Select>
-        <Select aria-label="Filter status" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })} className="min-w-0 flex-1">
+        <Select icon={CircleDot} aria-label="Filter status" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })} className="min-w-0 flex-1">
           <option value="">Semua status</option>
           {Object.entries(ROOM_STATUS).map(([value, meta]) => <option key={value} value={value}>{meta.label}</option>)}
         </Select>
@@ -288,21 +311,28 @@ export default function Rooms({ variant = 'all' }) {
           />
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {visibleRooms.map((room) => {
+        <div className="space-y-8">
+          {roomsByFloor.map(([floor, floorRooms]) => (
+            <section key={floor || 'tanpa-lantai'}>
+              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-300">
+                {floor ? `Lantai ${floor}` : 'Lantai belum diisi'}
+                <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-semibold text-slate-400">{floorRooms.length} ruangan</span>
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {floorRooms.map((room) => {
             const activeRequest = requests.find((request) => request.room_id === room.id && request.status === 'approved')
             return (
-              <article key={room.id} className="card-lift rounded-2xl border border-white/[0.06] bg-card p-5">
-                <div className="flex items-start justify-between gap-3">
+              <article key={room.id} className="rounded-xl border border-white/[0.08] bg-card p-4 transition-all duration-200 hover:-translate-y-1 hover:border-teal-300/40 hover:shadow-lg">
+                <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="rounded-xl bg-teal-400/10 p-2.5 text-teal-300">
-                      <Building2 className="h-5 w-5" aria-hidden />
+                    <span className="shrink-0 text-teal-300">
+                      {room.is_bookable
+                        ? <Users className="h-5 w-5" aria-hidden />
+                        : <Lock className="h-5 w-5" aria-hidden />}
                     </span>
                     <div className="min-w-0">
                       <h2 className="truncate font-semibold text-slate-100">{room.room_name}</h2>
-                      <p className="font-mono text-xs text-slate-500">{room.room_code || room.asset_code}</p>
-                      <p className="text-xs text-slate-400">{ROOM_TYPES[room.room_type] || room.room_type} · {room.is_bookable ? 'Dapat dipinjam' : 'Tidak dapat dipinjam'}</p>
-                      <RoomStatus status={room.status} />
+                      <p className="mt-0.5 font-mono text-xs text-slate-500">{room.room_code || room.asset_code}</p>
                     </div>
                   </div>
                   {isAdmin && (
@@ -316,13 +346,14 @@ export default function Rooms({ variant = 'all' }) {
                     </div>
                   )}
                 </div>
-                <div className="mt-4 space-y-2 text-sm text-slate-400">
+                <div className="mt-3 space-y-1.5 text-[13px] text-slate-400">
+                  <RoomStatus status={room.status} />
                   {(room.building || room.floor || room.location) && (
                     <p className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" />
                       {[room.building, room.floor ? `Lantai ${room.floor}` : '', room.location].filter(Boolean).join(' · ')}
                     </p>
                   )}
-                  <p className="text-xs text-slate-500">{Number(room.asset_count || 0)} aset di ruangan ini</p>
+                  <p>{Number(room.asset_count || 0)} aset</p>
                   {room.description && <p className="line-clamp-2 text-xs text-slate-500">{room.description}</p>}
                   {Number(room.capacity) > 0 && <p className="flex items-center gap-2"><Users className="h-4 w-4 shrink-0" />Kapasitas {room.capacity} orang</p>}
                   {room.facilities && <p className="line-clamp-2 text-xs text-slate-500">{room.facilities}</p>}
@@ -335,13 +366,13 @@ export default function Rooms({ variant = 'all' }) {
                     </div>
                   )}
                 </div>
-                <div className="mt-5 flex gap-2">
-                  <Button variant="secondary" className="flex-1" onClick={() => openDetail(room)}>
+                <div className="mt-2.5 flex items-center gap-4">
+                  <button type="button" onClick={() => openDetail(room)} className="text-[13px] font-medium text-teal-300 hover:underline">
                     Detail &amp; Aset
-                  </Button>
+                  </button>
                   {!isAdmin && (
                     <Button
-                      className="flex-1"
+                      size="sm"
                       variant={canBook(room) ? 'primary' : 'secondary'}
                       disabled={!canBook(room)}
                       onClick={() => openRequestForm(room)}
@@ -353,6 +384,9 @@ export default function Rooms({ variant = 'all' }) {
               </article>
             )
           })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
 
@@ -367,16 +401,10 @@ export default function Rooms({ variant = 'all' }) {
             <TextInput id="room_name" value={roomForm.room_name} onChange={(event) => setRoomForm({ ...roomForm, room_name: event.target.value })} placeholder="mis. Ruang Rapat Utama" required />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Kode ruangan" htmlFor="room_code">
-              <TextInput id="room_code" value={roomForm.room_code} onChange={(event) => setRoomForm({ ...roomForm, room_code: event.target.value })} placeholder="Otomatis bila kosong" />
-            </Field>
             <Field label="Kategori ruangan" htmlFor="room_type">
               <Select id="room_type" value={roomForm.room_type} onChange={(event) => setRoomForm({ ...roomForm, room_type: event.target.value, is_bookable: event.target.value === 'operasional' ? false : roomForm.is_bookable })}>
                 {Object.entries(ROOM_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </Select>
-            </Field>
-            <Field label="Gedung" htmlFor="room_building">
-              <TextInput id="room_building" value={roomForm.building} onChange={(event) => setRoomForm({ ...roomForm, building: event.target.value })} placeholder="mis. Gedung A" />
             </Field>
             <Field label="Lantai" htmlFor="room_floor">
               <TextInput id="room_floor" value={roomForm.floor} onChange={(event) => setRoomForm({ ...roomForm, floor: event.target.value })} placeholder="mis. 2" />

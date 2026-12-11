@@ -237,3 +237,19 @@ body {
 .modal-light .hover\:bg-white\/\[0\.06\]:hover,
 .modal-light .hover\:bg-white\/\[0\.08\]:hover { background-color: #f2f4f7; }
 .modal-light .shadow-black\/60 { --tw-shadow-color: rgb(15 35 65 / 0.15); }
+
+/* Animasi dropdown notifikasi navbar */
+@keyframes notif-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.notif-dropdown {
+  transform-origin: top right;
+  animation: notif-dropdown-in 0.18s ease-out;
+}

@@ -15,6 +15,7 @@ const userRoutes = require('./routes/user.routes');
 const assetDamageRoutes = require('./routes/assetDamage.routes');
 const assetMaintenanceRoutes = require('./routes/assetMaintenance.routes');
 const roomRoutes = require('./routes/room.routes');
+const notificationRoutes = require('./routes/notification.routes');
 
 const {
     notFoundHandler,
@@ -61,6 +62,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/damages', assetDamageRoutes);
 app.use('/api/maintenances', assetMaintenanceRoutes);
 app.use('/api/rooms', roomRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // =====================================
 // 404 HANDLER

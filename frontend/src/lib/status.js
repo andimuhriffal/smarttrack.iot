@@ -52,6 +52,7 @@ export const PERMISSION_META = {
   ditolak: { label: 'Ditolak', badge: 'bg-red-500/15 text-red-300 ring-red-500/30' },
   kedaluwarsa: { label: 'Kedaluwarsa', badge: 'bg-orange-500/15 text-orange-300 ring-orange-500/30' },
   dikembalikan: { label: 'Dikembalikan', badge: 'bg-violet-500/15 text-violet-300 ring-violet-500/30' },
+  dibatalkan: { label: 'Dibatalkan', badge: 'bg-zinc-500/15 text-zinc-300 ring-zinc-500/30' },
   selesai: { label: 'Selesai', badge: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30' },
 }
 

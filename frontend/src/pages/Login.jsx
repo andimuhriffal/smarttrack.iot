@@ -6,13 +6,13 @@ import {
   Fingerprint,
   Loader2,
   Lock,
-  Nfc,
   User,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext.jsx'
 import { apiErrorMessage } from '../services/api.js'
 import logo from '../assets/logo-light.png'
+import logoIcon from '../assets/logo-icon.png'
 
 // Pola sirkuit dekoratif di latar (kanan + bawah), memudar ke kiri.
 function CircuitBackground() {
@@ -67,12 +67,11 @@ function RfidIllustration() {
       <span className="absolute h-48 w-48 rounded-full border-4 border-teal-300/70 bg-teal-400/[0.12]" />
       <span className="absolute h-56 w-56 rounded-full border-4 border-teal-300/90 shadow-[0_0_32px_rgba(45,212,191,0.45)] motion-safe:animate-ping motion-safe:[animation-duration:3.2s]" />
       <span className="absolute h-56 w-56 rounded-full border-4 border-teal-300/85 shadow-[0_0_32px_rgba(45,212,191,0.4)] motion-safe:animate-ping motion-safe:[animation-duration:3.2s] motion-safe:[animation-delay:1.6s]" />
-      <div className="relative flex h-40 w-32 -rotate-12 flex-col items-center justify-center gap-2 rounded-[1.4rem] border border-teal-300/40 bg-gradient-to-br from-slate-800 to-slate-950 shadow-[0_24px_60px_rgba(45,212,191,0.28)]">
-        <div className="pointer-events-none absolute inset-2.5 rounded-[1.1rem] border border-teal-300/25" />
-        <span className="h-2.5 w-2.5 rounded-full bg-teal-300 shadow-[0_0_14px_rgba(45,212,191,0.95)]" />
-        <Nfc className="h-9 w-9 text-teal-200" />
-        <span className="text-base font-extrabold tracking-[0.35em] text-slate-50">RFID</span>
-      </div>
+      <img
+        src={logoIcon}
+        alt=""
+        className="relative w-44 drop-shadow-[0_24px_40px_rgba(45,212,191,0.35)]"
+      />
     </div>
   )
 }

@@ -31,6 +31,7 @@ export const permissionsService = {
   approvePermission: permissions.approvePermission,
   rejectPermission: permissions.rejectPermission,
   returnAsset: permissions.returnAsset,
+  cancelPermission: permissions.cancelPermission,
   verifyReturn: permissions.verifyReturn,
 }
 export const damagesService = {
@@ -50,6 +51,10 @@ export const logsService = {
   getLogStats: logs.getLogStats,
   clearViolationLogs: logs.clearViolationLogs,
   clearAllLogs: logs.clearAllLogs,
+  clearAllDamages: logs.clearAllDamages,
+  clearAllRoomRequests: logs.clearAllRoomRequests,
+  clearAllPermissions: logs.clearAllPermissions,
+  listNotifications: logs.listNotifications,
 }
 export const dashboardService = { getSummary: dashboard.getSummary }
 export const reportsService = {

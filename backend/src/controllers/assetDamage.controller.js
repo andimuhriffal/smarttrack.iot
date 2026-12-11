@@ -241,9 +241,25 @@ async function repairDone(req, res) {
     }
 }
 
+
+async function clearAllDamages(req, res) {
+    try {
+        const [result] = await pool.execute('DELETE FROM asset_damages');
+        return res.status(200).json({
+            success: true,
+            message: 'Riwayat kerusakan berhasil dibersihkan',
+            data: { deleted: result.affectedRows }
+        });
+    } catch (error) {
+        console.error('Clear damages error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal membersihkan riwayat kerusakan' });
+    }
+}
+
 module.exports = {
     getDamages,
     getDamageById,
     inspectDamage,
-    repairDone
+    repairDone,
+    clearAllDamages
 };

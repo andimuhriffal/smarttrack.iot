@@ -282,14 +282,14 @@ export default function Assets() {
             className="w-full bg-transparent text-sm text-slate-100 outline-none placeholder:text-slate-500"
           />
         </div>
-        <select
+        <Select
           value={roomFilter}
           onChange={(e) => {
             setRoomFilter(e.target.value)
             setPage(1)
           }}
           aria-label="Filter ruangan"
-          className="rounded-xl border border-white/[0.08] bg-card px-3.5 py-2.5 text-sm text-slate-100 outline-none transition-colors focus:border-teal-400/50 focus:ring-2 focus:ring-teal-400/20"
+          className="w-52 shrink-0"
         >
           <option value="">Semua Ruangan</option>
           {rooms.map((room) => (
@@ -297,7 +297,7 @@ export default function Assets() {
               {room}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {loading ? (

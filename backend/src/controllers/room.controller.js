@@ -1,4 +1,5 @@
 const roomModel = require('../models/room.model');
+const { pool } = require('../config/database');
 
 const ROOM_TYPES = ['operasional', 'bersama'];
 const ROOM_STATUSES = ['available', 'occupied', 'reserved', 'maintenance', 'restricted'];
@@ -202,6 +203,21 @@ async function completeRequest(req, res) {
     }
 }
 
+
+async function clearAllRequests(req, res) {
+    try {
+        const [result] = await pool.execute('DELETE FROM room_requests');
+        return res.status(200).json({
+            success: true,
+            message: 'Permintaan ruangan berhasil dibersihkan',
+            data: { deleted: result.affectedRows }
+        });
+    } catch (error) {
+        console.error('Clear room requests error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal membersihkan permintaan ruangan' });
+    }
+}
+
 module.exports = {
     getRooms,
     getRoomDetail,
@@ -211,5 +227,6 @@ module.exports = {
     getRequests,
     createRequest,
     decideRequest,
-    completeRequest
+    completeRequest,
+    clearAllRequests
 };

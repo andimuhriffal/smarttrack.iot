@@ -340,33 +340,69 @@ async function returnAsset(req, res) {
         );
         const asset = assetRows[0];
 
+        // Pengembalian hanya dicatat admin, jadi langsung final tanpa
+        // verifikasi terpisah: baik -> tersedia, rusak -> rusak dan
+        // langsung masuk riwayat kerusakan.
+        const now = new Date();
         const updated = await assetPermissionModel.updateAssetPermission(
             req.params.id,
             {
-                returned_at: new Date(),
+                returned_at: now,
                 return_condition: condition,
                 damage_description:
-                    condition === 'rusak' ? damageDescription : null
+                    condition === 'rusak' ? damageDescription : null,
+                verified_by: req.user.id,
+                verified_at: now
             },
             connection
         );
 
-        if (asset && asset.status !== 'menunggu_verifikasi') {
-            await transitionAssetStatus(connection, {
-                assetId: asset.id,
-                fromStatus: asset.status,
-                toStatus: 'menunggu_verifikasi',
-                changedBy: req.user.id,
-                reason: `Aset dikembalikan, kondisi dilaporkan ${condition}`,
-                referenceType: 'permission',
-                referenceId: permission.id
-            });
+        if (asset) {
+            if (condition === 'rusak') {
+                await connection.execute(
+                    'UPDATE assets SET `condition` = ? WHERE id = ?',
+                    ['Rusak', asset.id]
+                );
+                await transitionAssetStatus(connection, {
+                    assetId: asset.id,
+                    fromStatus: asset.status,
+                    toStatus: 'rusak',
+                    changedBy: req.user.id,
+                    reason: 'Aset dikembalikan dalam kondisi rusak',
+                    referenceType: 'permission',
+                    referenceId: permission.id
+                });
+                await assetDamageModel.createDamage(connection, {
+                    asset_id: asset.id,
+                    permission_id: permission.id,
+                    reported_by: permission.requested_by,
+                    condition_before: permission.condition_before,
+                    condition_after: 'Rusak',
+                    damage_description: damageDescription
+                });
+            } else {
+                await connection.execute(
+                    'UPDATE assets SET `condition` = ? WHERE id = ?',
+                    ['Baik', asset.id]
+                );
+                await transitionAssetStatus(connection, {
+                    assetId: asset.id,
+                    fromStatus: asset.status,
+                    toStatus: 'tersedia',
+                    changedBy: req.user.id,
+                    reason: 'Aset dikembalikan dalam kondisi baik',
+                    referenceType: 'permission',
+                    referenceId: permission.id
+                });
+            }
         }
 
         await connection.commit();
         return res.status(200).json({
             success: true,
-            message: 'Pengembalian tercatat, menunggu verifikasi admin',
+            message: condition === 'rusak'
+                ? 'Pengembalian tercatat, aset masuk riwayat kerusakan'
+                : 'Pengembalian tercatat, aset kembali tersedia',
             data: updated
         });
     } catch (error) {
@@ -489,6 +525,76 @@ async function verifyReturn(req, res) {
     }
 }
 
+
+// Peminjam membatalkan peminjaman (tidak jadi meminjam). Aset yang
+// sudah berstatus dipinjam langsung kembali tersedia.
+async function cancelPermission(req, res) {
+    const connection = await pool.getConnection();
+    try {
+        await connection.beginTransaction();
+        const [permRows] = await connection.execute(
+            'SELECT * FROM asset_permissions WHERE id = ? FOR UPDATE',
+            [req.params.id]
+        );
+        const permission = permRows[0];
+        if (!permission || permission.requested_by !== req.user.id) {
+            await connection.rollback();
+            return res.status(404).json({ success: false, message: 'Permohonan tidak ditemukan' });
+        }
+        if (!['pending', 'disetujui'].includes(permission.status) || permission.returned_at) {
+            await connection.rollback();
+            return res.status(400).json({
+                success: false,
+                message: 'Peminjaman ini tidak dapat dibatalkan'
+            });
+        }
+        await connection.execute(
+            "UPDATE asset_permissions SET status = 'dibatalkan' WHERE id = ?",
+            [permission.id]
+        );
+        if (permission.status === 'disetujui') {
+            const [assetRows] = await connection.execute(
+                'SELECT * FROM assets WHERE id = ? FOR UPDATE',
+                [permission.asset_id]
+            );
+            if (assetRows[0]?.status === 'dipinjam') {
+                await transitionAssetStatus(connection, {
+                    assetId: permission.asset_id,
+                    fromStatus: 'dipinjam',
+                    toStatus: 'tersedia',
+                    changedBy: req.user.id,
+                    reason: 'Peminjaman dibatalkan peminjam',
+                    referenceType: 'permission',
+                    referenceId: permission.id
+                });
+            }
+        }
+        await connection.commit();
+        return res.status(200).json({ success: true, message: 'Peminjaman berhasil dibatalkan' });
+    } catch (error) {
+        await connection.rollback();
+        console.error('Cancel permission error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal membatalkan peminjaman' });
+    } finally {
+        connection.release();
+    }
+}
+
+
+async function clearAllPermissions(req, res) {
+    try {
+        const [result] = await pool.execute('DELETE FROM asset_permissions');
+        return res.status(200).json({
+            success: true,
+            message: 'Data manajemen izin berhasil dibersihkan',
+            data: { deleted: result.affectedRows }
+        });
+    } catch (error) {
+        console.error('Clear permissions error:', error);
+        return res.status(500).json({ success: false, message: 'Gagal membersihkan manajemen izin' });
+    }
+}
+
 module.exports = {
     getAssetPermissions,
     getAssetPermissionById,
@@ -498,5 +604,7 @@ module.exports = {
     approveAssetPermission,
     rejectAssetPermission,
     returnAsset,
-    verifyReturn
+    verifyReturn,
+    cancelPermission,
+    clearAllPermissions
 };

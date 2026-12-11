@@ -28,3 +28,23 @@ export async function clearAllLogs() {
   const { data } = await api.delete('/logs/all')
   return unwrapObject(data)
 }
+
+export async function clearAllDamages() {
+  const { data } = await api.delete('/damages/all')
+  return unwrapObject(data)
+}
+
+export async function clearAllRoomRequests() {
+  const { data } = await api.delete('/rooms/requests/all')
+  return unwrapObject(data)
+}
+
+export async function clearAllPermissions() {
+  const { data } = await api.delete('/permissions/all')
+  return unwrapObject(data)
+}
+
+export async function listNotifications() {
+  const { data } = await api.get('/notifications')
+  return unwrapList(data)
+}
